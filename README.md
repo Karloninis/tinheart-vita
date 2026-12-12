@@ -41,6 +41,7 @@ about it. "Run workflow" on the Actions tab tells VitaDB about the current versi
 
 ## Credits
 
-Created by Karlo. The code was written by Claude (Anthropic's AI) at Karlo's direction.
-The libraries, fonts, base models and voices it uses are credited in [assets/licenses.txt](assets/licenses.txt).
+Created by Karlo. The PS Vita port was made with help from Claude (Anthropic's AI), as I'm new to Vita development.
+The character voices are AI text-to-speech. The libraries, fonts, base models and voices are credited in
+[assets/licenses.txt](assets/licenses.txt).
 Licence: [LICENSE.md](LICENSE.md).

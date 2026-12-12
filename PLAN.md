@@ -28,9 +28,9 @@ The code is rewritten; the art comes straight out of the running browser game.
   has the Actions secret VITADB_SECRET. Run workflow (workflow_dispatch) sends the current version to VitaDB again.
 - The licences screen replaces `{SOURCE}` in assets/licenses.txt with the repository's address (TINHEART_SOURCE_URL,
   passed by the workflow); the GPL/LGPL texts (LICENSES/) go into the VPK's licenses/ folder.
-- VitaDB rules (contribute page): no copyright or open-source licence violations; AI use is labelled (this port is
-  "vibecoded": its code was written by Claude); entries come from issues on Rinnegatamante/VitaDB-contributions, or for
-  CI entries by contacting Rinnegatamante (Discord, or rinnegatamante@gmail.com) for the entry and its secret.
+- VitaDB rules (contribute page): no copyright or open-source licence violations; AI use is labelled on the entry;
+  entries come from issues on Rinnegatamante/VitaDB-contributions, or for CI entries by contacting Rinnegatamante
+  (Discord, or rinnegatamante@gmail.com) for the entry and its secret.
 
 ## Building
 - Toolchain: `/home/claude/vitasdk` (VitaSDK 2026.08 channel packages, installed with tools from
