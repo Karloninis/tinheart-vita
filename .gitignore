@@ -1,0 +1,7 @@
+# build folders
+/build*/
+/release/
+# the export tools' outputs (made from the browser game)
+/tools/export/out/
+__pycache__/
+*.pyc

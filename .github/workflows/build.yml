@@ -1,0 +1,106 @@
+# Builds TinHeart.vpk on every push (download it from the run's Artifacts to test it).
+#
+# On the main branch, when version.txt holds a version that has no release yet, it also publishes it:
+#   1. makes the GitHub release vX.Y.Z with TinHeart.vpk and How-to-install.txt (notes from CHANGELOG.md),
+#   2. tells VitaDB about the new VPK through its CI webhook
+#      (https://www.rinnegatamante.eu/vitadb/#/contribute, "Continuous Integration (CI) support").
+# Step 2 needs the secret VitaDB gives you, saved in this repository as an Actions secret named VITADB_SECRET
+# (Settings > Secrets and variables > Actions > New repository secret). Until then it's skipped.
+# "Run workflow" on the Actions tab builds main again and tells VitaDB about the current version, even if its
+# release already exists: use it once right after adding the secret.
+name: Build
+
+on:
+  push:
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Read version.txt
+        id: version
+        run: |
+          v="$(tr -d ' \r\n' < version.txt)"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "Building version $v"
+
+      - name: Install VitaSDK (2026.08 series) and the libraries the game links
+        env:
+          VITASDK_CHANNEL: "2026.08"
+          VDPM_NONINTERACTIVE: "1"
+        run: |
+          export VITASDK="$HOME/vitasdk"
+          git clone --depth 1 https://github.com/vitasdk/vdpm "$RUNNER_TEMP/vdpm"
+          (cd "$RUNNER_TEMP/vdpm" && ./bootstrap-vitasdk.sh --install-dir "$VITASDK")
+          "$VITASDK/bin/vdpm" install vitaGL vitaShaRK libmathneon SceShaccCgExt taihen
+          "$VITASDK/bin/vdpm" list
+          echo "VITASDK=$VITASDK" >> "$GITHUB_ENV"
+          echo "$VITASDK/bin" >> "$GITHUB_PATH"
+
+      - name: Build the VPK
+        env:
+          SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake" \
+            -DTINHEART_SOURCE_URL="$SOURCE_URL"
+          cmake --build build --parallel
+          ls -l build/TinHeart.vpk
+
+      - name: Keep the build (this run's page > Artifacts)
+        uses: actions/upload-artifact@v7
+        with:
+          name: TinHeart-${{ steps.version.outputs.version }}-build${{ github.run_number }}
+          path: |
+            build/TinHeart.vpk
+            How-to-install.txt
+          retention-days: 30
+
+      - name: Make the GitHub release if this version is new
+        id: release
+        if: github.ref_name == github.event.repository.default_branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          tag="v$VERSION"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "Release $tag already exists, so this build isn't published (raise version.txt to publish one)."
+            echo "new=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          awk -v v="$VERSION" '$0 == "## " v { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          [ -s "$RUNNER_TEMP/notes.md" ] || echo "PS Vita build $VERSION." > "$RUNNER_TEMP/notes.md"
+          printf '\nNeeds libshacccg.suprx on the Vita. How to install: How-to-install.txt below.\n' >> "$RUNNER_TEMP/notes.md"
+          gh release create "$tag" build/TinHeart.vpk How-to-install.txt --target "$GITHUB_SHA" \
+            --title "Café Tin Heart: Closing Time $VERSION (PS Vita)" --notes-file "$RUNNER_TEMP/notes.md"
+          echo "new=true" >> "$GITHUB_OUTPUT"
+
+      - name: Tell VitaDB about the release
+        if: steps.release.outcome == 'success' && (steps.release.outputs.new == 'true' || github.event_name == 'workflow_dispatch')
+        env:
+          VITADB_SECRET: ${{ secrets.VITADB_SECRET }}
+          VPK_URL: ${{ github.server_url }}/${{ github.repository }}/releases/download/v${{ steps.version.outputs.version }}/TinHeart.vpk
+        run: |
+          if [ -z "$VITADB_SECRET" ]; then
+            echo "::notice::VitaDB wasn't told: this repository has no VITADB_SECRET yet (Settings > Secrets and variables > Actions)."
+            exit 0
+          fi
+          curl --fail-with-body --show-error --silent -X POST \
+            --form-string "secret=$VITADB_SECRET" \
+            --form-string "vpk_url=$VPK_URL" \
+            https://www.rinnegatamante.eu/vitadb/publish_nightly.php
+          echo
+          echo "VitaDB was told about $VPK_URL"

@@ -1,0 +1,15 @@
+0|1|0|stage|courier|ROBOT MAIDS SERVE UP SMILES
+1|1|0|office|hand|To the new night guard,
+2|2|0|reception|courier|1,000 PARFAITS AND COUNTING
+3|2|0|kitchen|courier|COMPLAINTS ABOUT 'PUSHY' ROBOTS
+4|3|0|lane|courier|STORM BLACKS OUT MAPLE STREET
+5|3|0|dining|courier|MAPLE STREET MAN MISSING
+6|4|0|westHall|courier|CAFÉ TIN HEART CLOSES "FOR NOW"
+7|4|0|reception|memo|RE: MAPLE STREET PROPERTY
+8|5|0|dressing|log|THEY TURNED THEMSELVES BACK ON
+9|5|0|eastHall|sheet|NIGHT GUARD SIGN-IN
+10|6|0|kitchen|log|UNIT 05
+11|6|0|dining|courier|CAFÉ OWNER MISSING
+12|3|1|stage|courier|VELVET ROOM CLOSES AFTER FOURTH DEATH
+MAIN 12
+SECRET 12

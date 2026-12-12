@@ -1,0 +1,70 @@
+N 1 82.022 voice/night1.ogg
+L 1.382 4.162 Hey. Hey, new guy. It's Dean.
+L 4.482 10.482 I had this job before you, so I figured I'd leave you a message. Make your first night a little easier.
+L 10.802 15.542 Okay. Quick rules. The girls never switched off their closing-time routine.
+L 15.862 21.222 After midnight they wander around, looking for their last customer. That's you, now.
+L 21.542 26.822 You've got the tablet for the cameras, and the shutters and hall lights on both sides of the office.
+L 27.142 30.502 Everything you use drains power, so go easy on it.
+L 30.822 32.002 Two things for tonight.
+L 32.322 38.782 Mint, at reception, gets impatient if nobody checks on her. Look at camera three every so often.
+L 39.102 45.342 If she makes it to your door, the shutter holds her, but she'll bang on it, and that eats your power.
+L 45.662 53.542 And Goma's shy. If she's at the east door, flash the right hall light, and she'll run. She always did hate being seen.
+L 53.862 58.162 Closing the door won't make her leave, though. She'll just wait there, scratching.
+L 58.482 60.082 (knocking)
+L 60.402 63.682 Sorry. That's just the wind out here.
+L 64.002 73.122 Oh, and I pinned up some old papers I found around the building. If you see one on a camera, click it. They explain a lot. Most of it, anyway.
+L 73.442 78.242 And if they get antsy while I'm talking, just mute me. I won't take it personally.
+L 78.562 81.702 Stay in the office, okay? Stay where they can see you.
+N 2 57.322 voice/night2.ogg
+L 1.382 4.042 Hey, you made it. Knew you would.
+L 4.362 10.222 Tonight, Yuzu wakes up. Roller skates, out in the delivery lane on camera six.
+L 10.542 15.962 When she starts crouching, she's about to sprint down the west hall. Close the left shutter.
+L 16.282 20.782 She hits it pretty hard, and that costs power, so don't close it too early.
+L 21.102 24.422 She always heads for the back door. Never makes it, though.
+L 24.742 30.202 Oh, and the tablet can play the café jingle over the speakers, in whatever room you're watching.
+L 30.522 38.142 Play it in the kitchen, and Yuzu skates off to pick up an order. Just never play it in the lane. Gets her all fired up.
+L 38.462 45.462 Goma hates loud music, so it scares her off too. But Mint thinks it's rude, so don't overdo it.
+L 45.782 55.662 One more thing. In the dining hall, table four is always set. There's a hat on it, and a coat on the chair. Don't ask Mint about it. She gets protective.
+L 55.982 57.002 Good luck, buddy.
+N 3 47.722 voice/night3.ogg
+L 1.382 4.802 Hey. Night three. Tonight, Parfait starts moving.
+L 5.122 7.722 She's the headliner, up on the show stage.
+L 8.042 16.402 Here's the weird part. She only moves while you're looking at the tablet. Can't stand an empty room. Always wanted every eye on her.
+L 16.722 21.742 If she shows up at your door, shut it. She'll sing to it for a bit, then give up.
+L 22.062 28.142 But she loves the jingle. Play it somewhere, and she'll go sing there. So be careful where you send her.
+L 28.462 36.022 Oh, and Mint's figured out the office window. If you hear knocking on the glass, close the blinds with the yellow switch. Quick.
+L 36.342 46.142 And, uh, if you find a newspaper about a Mister Pryce tonight... That hat on table four? It's his. Poor guy. Stayed too late.
+L 46.462 47.402 You're doing fine.
+N 4 45.522 voice/night4.ogg
+L 1.382 3.282 Hey. Night four.
+L 3.602 6.522 They're a lot more active now, so watch your power.
+L 6.842 13.842 Also, the wiring in this place is ancient. Sometimes the cameras, the hall lights, or the shutters just die.
+L 14.162 21.482 When that happens, hit the red reset button on the breaker box, on your desk. It takes a few seconds to come back.
+L 21.802 26.642 Check camera three. Flash the east light. Keep an eye on the west hall.
+L 26.962 35.242 Oh, and the company that owns this place? Brightwell? They knew about all of this before they hired us. They just didn't say.
+L 35.562 40.602 You were always the brave one. I mean... you seem brave.
+L 40.922 45.202 And if the lights go out, just stay real still. Okay? Later.
+N 5 35.482 voice/night5.ogg
+L 1.382 3.622 Hey. It's me. Night five.
+L 3.942 11.782 If the power runs out tonight, you might hear a music box. That's Parfait's encore. Just hope 6 AM comes first.
+L 12.102 20.242 I made it through all five of my nights, too. They came at me hard. Harder than anybody. Guess I've got one of those faces.
+L 20.562 26.042 Hana's papers say they're stuck waiting for a song to end. Two minutes before closing, forever.
+L 26.362 29.022 That's a nice story. I'd stick with that one.
+L 29.342 34.022 Oh, and if you find the old sign-in sheet... don't read too much into it.
+L 34.342 35.162 Hang in there.
+N 6 32.902 voice/night6.ogg
+L 1.382 4.782 Night six? You came back? Course you did.
+L 5.102 11.682 Listen. Hana's last page talks about a fifth tin heart. It can let them close. For good.
+L 12.002 15.902 I never got near it. They wouldn't let me anywhere near table four.
+L 16.222 21.442 If it's anywhere, it's there. That's where they keep everything their customers leave behind.
+L 21.762 26.522 If you find it, hold on to it until six. And don't let them seat you.
+L 26.842 30.362 They never could tell us apart, you know. Neither could the cops.
+L 30.682 32.582 Stay till six, okay?
+N epilogue 29.982 voice/epilogue.ogg
+L 1.382 4.182 Hey. It's me. I heard what you did.
+L 4.502 7.322 First good night's sleep I've had in years.
+L 7.642 14.322 Brightwell's moving the girls to some new diner across town. They needed hands for the move, so I signed up.
+L 14.642 20.082 Found something inside them. Four little brass hearts. Finders keepers.
+L 20.402 24.882 Oh, and the new place needs a night guard. I told them I know just the guy.
+L 25.202 27.702 Keep that fifth heart safe, okay?
+L 28.022 29.662 See you around... brother.

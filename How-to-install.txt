@@ -1,0 +1,35 @@
+Café Tin Heart: Closing Time - PS Vita
+
+The whole game: Nights 1 to 6, the Custom Night with its challenges, the voicemails, the paper trail, the 8-bit
+memories, the endings, Extras, and the secret. This is homebrew: it runs on a hacked Vita.
+
+1. Hack the Vita (no PC needed): follow https://vita.hacks.guide
+   (on firmware 3.65, 3.68 or 3.74 it's the browser hack, HENlo). Install VitaShell when the guide offers it.
+
+2. Install the shader compiler, once: run ShaRKBR33D on the Vita and let it extract libshacccg.suprx.
+   Every vitaGL game needs it; without it this build can't draw anything.
+   Guide: https://consolemods.org/wiki/Vita:Installing_Libshacccg.suprx
+
+3. Copy TinHeart.vpk to the Vita (VitaShell: press SELECT for FTP, or connect USB), open it in VitaShell
+   and install it. "Cafe Tin Heart" appears on the home screen. (Installing over an older build is fine; the save stays.)
+
+Controls
+   Left stick, d-pad left/right, or drag the screen   look around the office
+   L / R                  left / right door
+   Square / Circle        left / right hall light
+   Cross                  blinds
+   Triangle               camera tablet
+     on the tablet:       d-pad left/right, a flick of the stick, or tap the map to change camera;
+                          Cross plays the jingle in that room
+   D-pad up               RESET on the breaker box (when something fails)
+   D-pad down             take the paper you're looking at (or tap it), close the paper again
+   Start                  pause
+   Select                 mute Dean's call
+   In the memories: Cross (or a tap) for the next line, d-pad / stick to walk (or tap where to go), Start skips.
+   Menus: d-pad + Cross, Circle goes back; everything can be tapped too.
+
+Your save lives in ux0:data/tinheart/save.txt.
+
+If something looks or sounds wrong, closes, or shows a pink screen: send ux0:data/tinheart/log.txt
+(VitaShell can open and copy it) and say what you were doing: open an issue on the game's
+GitHub page, or tell Karlo.
