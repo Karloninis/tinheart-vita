@@ -30,7 +30,7 @@ class Audio {
   void step(float pan, float near); void skates(float pan, float dur); void rev(float pan); void hum(float pan); void sadTune(float pan);
   void hmph(float pan); void yelp(float pan); void scurry(float pan); void whimper(float pan); void inside(); void scream(); void giggle(float pan);
   // ---- music / PA / phone ----
-  void jingle(float pan); void musicBox(float vol = 0.5f); void snippet(float pan); void stopMusic(); void ringOnce(); void ring(int n = 2);
+  void jingle(float pan); void musicBox(float vol = 0.5f); int debugNodes(); void snippet(float pan); void stopMusic(); void ringOnce(); void ring(int n = 2);
   // ---- 8-bit memories ----
   struct Note { int midi; float beats; };
   float chip(const std::vector<Note>& notes, float beat = 0.18f, float vol = 0.1f, int type = 1, float detune = 0);  // returns its length, s
@@ -39,6 +39,7 @@ class Audio {
   // ---- loops ----
   void startAmbience(); void stopAmbience(); void setFan(float level); void setBuzz(int side, bool on); void setCamStatic(bool on); void tick(float dt);
   // ---- voices ----
+  void preloadVoice(const std::string& file);  // (1.0.5) read a clip now, so playing it later doesn't wait on the card
   VoicePlayer* playVoice(const std::string& file);  // a voicemail (the answering machine is baked in), or null
   VoicePlayer* playClip(const std::string& file, float vol = 1.3f);  // a clip as it is (Walter's line)
   void pauseAll(bool paused);

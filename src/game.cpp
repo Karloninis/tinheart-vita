@@ -1,4 +1,6 @@
 #include "game.h"
+#include "stb_image.h"
+#include <chrono>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -48,52 +50,37 @@ const float WOBBLE[3][2] = {{0, 0}, {320, 240}, {160, 120}};
 }  // namespace
 
 // ======================================================================== setup
+namespace {
+GLuint loadPng(const char* path) {
+  std::vector<uint8_t> png = plat::readFile(path);
+  int w = 0, h = 0, n = 0;
+  unsigned char* px = png.empty() ? nullptr : stbi_load_from_memory(png.data(), (int)png.size(), &w, &h, &n, 4);
+  if (!px) { plat::log("no picture %s", path); return 0; }
+  GLuint t = 0;
+  glGenTextures(1, &t);
+  glBindTexture(GL_TEXTURE_2D, t);
+  glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, px);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+  stbi_image_free(px);
+  return t;
+}
+const char* const VOICES[] = {"voice/night1.ogg", "voice/night2.ogg", "voice/night3.ogg", "voice/night4.ogg", "voice/night5.ogg",
+                              "voice/night6.ogg", "voice/epilogue.ogg", "voice/walter.ogg"};
+}  // namespace
+
+// (1.0.5) Only what the first screen needs happens here. Everything else loads a step at a time behind the start-up
+// screens (loadStep, from frame), so the Vita's start-up spinner goes as soon as the game starts, the screens keep
+// moving, and nothing is left to load in the middle of a night (the papers' pictures and Dean's calls used to be).
 bool Game::init() {
-  std::vector<uint8_t> sceneData = plat::readFile("assets/scene.tch");
-  if (!scene.load(sceneData)) plat::log("could not load the scene");
-  gfx.init();
+  loadStart = plat::now();
+  plat::cachePrepare(std::string(TINHEART_VERSION) + " " + __DATE__ + " " + __TIME__);  // a new build: shaders compile again
   ui.init();
-  office.bind(scene);
-  gfx.setupOffice(scene);  // the office's walls hide the café except through its doorways and window
-  gfx.beforeCast = [this] { finishAnim(); };
-#ifndef __vita__
-  if (!getenv("TINHEART_NOBATCH"))  // test build: TINHEART_NOBATCH=1 draws every baked part on its own
-#endif
-    scene.batchStatic(sceneData, [this](const V3& lo, const V3& hi) { return gfx.batchRegion(lo, hi); });
-  cams.bind(scene);
-  camUI.init(scene);
-  lore.bind(scene);
-  if (!cast.load(plat::readFile("assets/cast.tcc"))) plat::log("could not load the cast");
-  gfx.cast = &cast;
-  for (int i = 0; i < A_COUNT; i++) {
-    chars[i] = cast.get(AGENT_NAMES[i]);
-    if (chars[i]) chars[i]->visible = false;
-  }
-  castReady = chars[0] && chars[1] && chars[2] && chars[3];
-  walter.bind(cast);
-  if (!castReady) hud.message("could not load the cast", "see ux0:data/tinheart/log.txt");
-  // Dean's voicemails (subtitles; the voice itself comes with the sound)
-  std::vector<uint8_t> vm = plat::readFile("assets/voicemail.txt");
-  std::stringstream in(std::string(vm.begin(), vm.end()));
-  std::string line;
-  while (std::getline(in, line)) {
-    if (line.size() < 3) continue;
-    std::stringstream ls(line.substr(2));
-    if (line[0] == 'N') {
-      Voicemail v;
-      ls >> v.key >> v.duration >> v.file;
-      voicemails.push_back(v);
-    } else if (line[0] == 'L' && !voicemails.empty()) {
-      VmLine l;
-      ls >> l.start >> l.end;
-      std::getline(ls, l.text);
-      if (!l.text.empty() && l.text[0] == ' ') l.text.erase(0, 1);
-      voicemails.back().lines.push_back(l);
-    }
-  }
-  audio.init();
+  controlsTex = loadPng("assets/controls.png");
   save = loadSave();
-  applySettings();
   menus.onPress = []() { audio.click(); };
   // the events the AI raises (main.ts events)
   events.moved = [this](AgentId id, Room from, Room to) {
@@ -132,10 +119,126 @@ bool Game::init() {
   int zero[A_COUNT] = {0, 0, 0, 0};
   director.reset(new Director(zero, NightFeatures()));
   for (int i = 0; i < A_COUNT; i++) { standRoom[i] = R_COUNT; standSpot[i] = -1; }
-  // (1.0.1) the content warning and the creators' thank-you first, then the title
-  showTitle();
+  // the content warning, the controls and the creators' thank-you, which can't be skipped until loading is done
+  splash.controls = controlsTex;
+  splash.locked = true;
   splash.run(nullptr);
   return true;
+}
+
+// one piece of the loading; true once it's all done
+bool Game::loadStep() {
+  const int R0 = 1, R1 = R0 + Renderer::INIT_STEPS;  // the renderer's steps (its shader programs, one each)
+  int ph = loadPhase;
+  if (ph == 0) {
+    sceneData = plat::readFile("assets/scene.tch");
+    if (!scene.load(sceneData)) plat::log("could not load the scene");
+  } else if (ph >= R0 && ph < R1) {
+    gfx.initStep(ph - R0);
+  } else if (ph == R1) {
+    office.bind(scene);
+    gfx.setupOffice(scene);  // the office's walls hide the café except through its doorways and window
+    gfx.beforeCast = [this] { finishAnim(); };
+  } else if (ph == R1 + 1) {
+#ifndef __vita__
+    if (!getenv("TINHEART_NOBATCH"))  // test build: TINHEART_NOBATCH=1 draws every baked part on its own
+#endif
+      scene.batchStatic(sceneData, [this](const V3& lo, const V3& hi) { return gfx.batchRegion(lo, hi); });
+    std::vector<uint8_t>().swap(sceneData);
+  } else if (ph == R1 + 2) {
+    cams.bind(scene);
+    camUI.init(scene);
+    lore.bind(scene);
+  } else if (ph == R1 + 3) {
+    if (!cast.beginLoad(plat::readFile("assets/cast.tcc"))) plat::log("could not load the cast");
+  } else if (ph == R1 + 4) {
+    if (!cast.loadStep()) return false;  // a few textures or one character a step
+    if (!cast.ok) plat::log("could not load the cast");
+  } else if (ph == R1 + 5) {
+    gfx.cast = &cast;
+    for (int i = 0; i < A_COUNT; i++) {
+      chars[i] = cast.get(AGENT_NAMES[i]);
+      if (chars[i]) chars[i]->visible = false;
+    }
+    castReady = chars[0] && chars[1] && chars[2] && chars[3];
+    walter.bind(cast);
+  // Dean's voicemails (subtitles; the voice itself comes with the sound)
+  std::vector<uint8_t> vm = plat::readFile("assets/voicemail.txt");
+  std::stringstream in(std::string(vm.begin(), vm.end()));
+  std::string line;
+  while (std::getline(in, line)) {
+    if (line.size() < 3) continue;
+    std::stringstream ls(line.substr(2));
+    if (line[0] == 'N') {
+      Voicemail v;
+      ls >> v.key >> v.duration >> v.file;
+      voicemails.push_back(v);
+    } else if (line[0] == 'L' && !voicemails.empty()) {
+      VmLine l;
+      ls >> l.start >> l.end;
+      std::getline(ls, l.text);
+      if (!l.text.empty() && l.text[0] == ' ') l.text.erase(0, 1);
+      voicemails.back().lines.push_back(l);
+    }
+  }
+  } else if (ph == R1 + 6) {
+    audio.init();
+    applySettings();
+  } else if (ph == R1 + 7) {
+    // Dean's calls and Walter's line, read now rather than when they start
+    const int n = (int)(sizeof VOICES / sizeof VOICES[0]);
+    if (loadSub < n) { audio.preloadVoice(VOICES[loadSub++]); return false; }
+    loadSub = 0;
+  } else if (ph == R1 + 8) {
+    // the papers' pictures (and the fifth heart's), decoded now rather than when one's picked up
+    const int n = (int)lore.clips.size();
+    if (loadSub <= n) { CardImage::preload(loadSub < n ? loadSub : HEART); loadSub++; return false; }
+    loadSub = 0;
+  } else {
+    showTitle();
+    loaded = true;
+    splash.locked = false;
+    plat::cacheDone();
+    plat::log("loaded in %.2f s", plat::now() - loadStart);
+    return true;
+  }
+  loadPhase++;
+  return false;
+}
+// the little clock in the corner while it loads (like the one in the corner of FNAF's loading screens): a ring of
+// pixels with a hand that ticks round every three seconds and a short one that creeps
+void Game::drawLoadClock(Ui& ui, float alpha) {
+  if (alpha <= 0) return;
+  const int N = 15;
+  const float c = 3, x0 = 960 - 22 - N * c, y0 = Ui::H - 20 - N * c;
+  bool on[N][N] = {};
+  for (int y = 0; y < N; y++)
+    for (int x = 0; x < N; x++) {
+      float d = std::sqrt((float)((x - 7) * (x - 7) + (y - 7) * (y - 7)));
+      if (d >= 5.6f && d < 7.0f) on[y][x] = true;
+    }
+  int tick = (int)(t / 0.25f);
+  const float step = 6.2831853f / 12;
+  auto hand = [&](float a, float len) {
+    for (float r = 0; r <= len; r += 0.5f) {
+      int x = (int)std::lround(7 + std::sin(a) * r), y = (int)std::lround(7 - std::cos(a) * r);
+      if (x >= 0 && x < N && y >= 0 && y < N) on[y][x] = true;
+    }
+  };
+  hand(tick * step, 4.6f);
+  hand((tick / 12) * step + 1.2f, 3.0f);
+  V3 col = rgb(0xe8e2d0);
+  for (int y = 0; y < N; y++)
+    for (int x = 0; x < N; x++)
+      if (on[y][x]) ui.rect(x0 + x * c, y0 + y * c, c, c, col, alpha * 0.85f);
+}
+
+void Game::openControls() { controlsOpen = true; }
+void Game::drawControls(Ui& ui) {
+  ui.rect(0, 0, 960, Ui::H, V3(0, 0, 0), 1);
+  ui.text(FS_BIG, 480, 26, "CONTROLS", rgb(0xf4a6bb), 1, AL_CENTER);
+  ui.image(controlsTex, 0, 0, 960, Ui::H, 1);
+  ui.text(FS_TINY, 480, Ui::H - 9 * Ui::U - 18, "press any button or tap to go back", rgb(0x5e574a), 1, AL_CENTER);
 }
 
 void Game::applySettings() {
@@ -433,9 +536,7 @@ bool Game::pauseGame() {
   if (!(state == G_NIGHT && live())) return false;
   state = G_PAUSED; clipCard.hide();
   audio.pauseAll(true);
-  std::function<void()> skip;
-  if (save.dev) skip = [this]() { state = G_NIGHT; audio.pauseAll(false); menus.hide(); night.time = night.cfg.hourSeconds * 6; hud.toast("KARLO MODE \xc2\xb7 night skipped", 3); };
-  menus.pause([this]() { state = G_NIGHT; audio.pauseAll(false); menus.hide(); }, [this]() { audio.pauseAll(false); showTitle(); }, skip);
+  menus.pause([this]() { state = G_NIGHT; audio.pauseAll(false); menus.hide(); }, [this]() { audio.pauseAll(false); showTitle(); });
   return true;
 }
 
@@ -560,12 +661,8 @@ void Game::handleInput(const Input& in) {
     if (in.pressed || tapX >= 0) splash.skip();
     return;
   }
-  // seven taps on the logo within three seconds: karlo mode
-  if (menus.isTitle() && tapX >= Ui::X0 + 22 * Ui::U && tapX <= Ui::X0 + 22 * Ui::U + 320 && tapY >= 24 * Ui::U && tapY <= 24 * Ui::U + 110) {
-    logoTaps[logoTapI] = t; logoTapI = (logoTapI + 1) % 7;
-    int recent = 0;
-    for (float x : logoTaps) if (t - x < 3) recent++;
-    if (recent >= 7) { for (float& x : logoTaps) x = -9; karloMode(); }
+  if (controlsOpen) {  // How to Play > CONTROLS: any button or a tap goes back
+    if (in.pressed || tapX >= 0) { controlsOpen = false; audio.click(); }
     return;
   }
   if (menus.open()) { menus.input(in, tapX, tapY); return; }
@@ -611,6 +708,20 @@ void Game::frame(float dt, const Input& in) {
   worstDt = std::max(worstDt, dt);
   dt = std::min(dt, 0.1f);
   t += dt;
+  if (!loaded) {
+    // (1.0.5) still loading, behind the start-up screens: a piece each frame (on the Vita, as many as fit in about
+    // 12 ms, so the screens stay smooth; a shader compiling the first time takes longer on its own)
+#ifdef __vita__
+    double until = plat::now() + 0.012;
+    while (!loadStep() && plat::now() < until) {}
+#else
+    loadStep();
+#endif
+    splash.tick(dt);
+    render(dt);
+    return;
+  }
+  loadedT += dt;
   if (memory.running()) {  // a memory plays over everything and the game waits (like the browser game's frame loop)
     taps(in);
     memory.frame(dt, in, tapX, tapY);
@@ -754,6 +865,17 @@ void Game::finishAnim() {
 }
 
 void Game::render(float dt) {
+  if (!loaded) {  // the start-up screens and the clock, nothing else is ready yet
+    glBindFramebuffer(GL_FRAMEBUFFER, plat::screenFramebuffer());
+    glViewport(0, 0, plat::SCREEN_W, plat::SCREEN_H);
+    glClearColor(0, 0, 0, 1);
+    glClear(GL_COLOR_BUFFER_BIT);
+    ui.begin();
+    splash.draw(ui);
+    drawLoadClock(ui, 1);
+    ui.end();
+    return;
+  }
   if (memory.running()) {
     glBindFramebuffer(GL_FRAMEBUFFER, plat::screenFramebuffer());
     glViewport(0, 0, plat::SCREEN_W, plat::SCREEN_H);
@@ -853,13 +975,17 @@ void Game::render(float dt) {
         x += ui.width(FS_BIG, ch) + sp;
       }
     }
+    if (controlsOpen) drawControls(ui);
     splash.draw(ui);
+    if (loadedT < 0.4f) drawLoadClock(ui, 1 - loadedT / 0.4f);
   }
   if (gfx.broken) ui.text(FS_MID, 480, 250, "shader problem: see ux0:data/tinheart/log.txt", V3(1, 1, 1), 1, AL_CENTER);
   if (save.settings.fps) {
     char b[32];
     snprintf(b, sizeof b, "%.0f fps", fps);
     ui.text(FS_TINY, 8, 8, b, V3(0.62f, 0.91f, 0.69f));
+  }
+  if (save.settings.fps == 2) {  // Options > FPS counter > details: where each frame's time goes
     char m[160];
     const double* q = perfShow;
     snprintf(m, sizeof m, "game %.1f  anim %.1f  3d %.1f  post %.1f  ui %.1f  swap %.1f ms  %d draws  worst %.0f ms", q[0], q[1], q[2], q[3],
@@ -961,6 +1087,17 @@ void Game::command(const std::string& k, const std::string& v) {
     for (int i = 0; i < A_COUNT; i++) director->agent((AgentId)i).ai = a[i];
   } else if (k == "time") night.time = (float)atof(v.c_str());
   else if (k == "power") night.power = (float)atof(v.c_str());
+  else if (k == "musictest") {  // the title's music box for this many minutes without drawing: how hard the mixer works
+    if (!audio.ready) return;
+    audio.musicBox(0.14f);
+    for (int m = 1; m <= atoi(v.c_str()); m++) {
+      auto c0 = std::chrono::steady_clock::now();
+      for (int i = 0; i < 60 * 30; i++) audio.update(1.0f / 30);
+      double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - c0).count();
+      int dn = audio.debugNodes();
+      plat::log("music minute %d: %.0f ms to mix it, %d sounds, %d nodes", m, ms, dn / 100000, dn % 100000);
+    }
+  }
   else if (k == "skip") {  // run the game this many seconds without drawing (30 steps a second)
     int n = (int)(atof(v.c_str()) * 30);
     Input none;
@@ -1000,7 +1137,7 @@ void Game::command(const std::string& k, const std::string& v) {
   else if (k == "scare") scareT = 0;
   else if (k == "pa") playPA();
   else if (k == "win") night.time = night.cfg.hourSeconds * 6;
-  else if (k == "fps") save.settings.fps = v == "1";
+  else if (k == "fps") save.settings.fps = atoi(v.c_str());
   else if (k == "memory") { menus.hide(); showMemory(atoi(v.c_str()), [this]() { plat::log("memory over"); }); }
   else if (k == "memauto") memory.autoplay = v == "1";
   else if (k == "walter") summonWalter();

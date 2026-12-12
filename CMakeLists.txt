@@ -9,7 +9,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(SRC src/main.cpp src/scene.cpp src/render.cpp src/office.cpp src/ui.cpp src/cast.cpp src/cast_render.cpp src/ai.cpp src/mover.cpp
-  src/hud.cpp src/menu.cpp src/game.cpp src/save.cpp src/audio.cpp src/lore.cpp src/stb_impl.cpp src/game_menus.cpp src/memory.cpp src/walter.cpp)
+  src/hud.cpp src/menu.cpp src/game.cpp src/save.cpp src/audio.cpp src/lore.cpp src/stb_impl.cpp src/game_menus.cpp src/memory.cpp src/walter.cpp src/progcache.cpp)
 include_directories(third_party/stb)
 
 # The version lives in version.txt (1.0.4): the title screen shows it, the VPK's app version is made from it
@@ -54,6 +54,7 @@ if(VITA)
     FILE assets/voicemail.txt assets/voicemail.txt
     FILE assets/lore.txt assets/lore.txt
     FILE assets/licenses.txt assets/licenses.txt
+    FILE assets/controls.png assets/controls.png
     FILE LICENSES/LGPL-3.0.txt licenses/LGPL-3.0.txt
     FILE LICENSES/GPL-3.0.txt licenses/GPL-3.0.txt
     FILE LICENSES/LGPL-2.1.txt licenses/LGPL-2.1.txt

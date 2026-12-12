@@ -94,6 +94,9 @@ class IntroCard {
 class Splash {
  public:
   bool active = false;
+  // (1.0.5) locked: the screens can't be skipped and the last one stays up (the game is still loading)
+  bool locked = false;
+  GLuint controls = 0;  // the controls picture (its own screen, between the warning and the creators)
   void run(std::function<void()> done);
   void skip();
   void tick(float dt);

@@ -19,7 +19,9 @@ int main(int argc, char** argv) {
     if (dt > 0.1f) dt = 0.1f;
     if (dt <= 0) dt = 1.0f / 30;
     last = now;
-    if (scripted) {
+    // (1.0.5) a scripted step waits until the game has loaded, unless it's marked early=1 (to look at the loading)
+    bool stepNow = scripted && (game.loaded || step.early);
+    if (stepNow) {
       if (stepFrame == 0) {
         if (step.hasYaw) game.view.look(step.yaw);
         if (step.cam == -1) { game.cams.up = false; game.cams.anim = 0; }
@@ -50,7 +52,7 @@ int main(int argc, char** argv) {
 #ifndef __vita__
     if (logT >= 5) { logT = 0; plat::log("%d draws", game.gfx.drawsLastFrame); }  // (not on the Vita: each log line opens the file)
 #endif
-    if (scripted && ++stepFrame >= step.frames) {
+    if (stepNow && ++stepFrame >= step.frames) {
       plat::screenshot(step.shot);
       plat::log("shot %s (%d draws, %d of them the cast)", step.shot.c_str(), game.gfx.drawsLastFrame, game.gfx.castR.drawsLastFrame);
       scripted = plat::nextScriptStep(step);

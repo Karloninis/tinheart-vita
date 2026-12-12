@@ -50,6 +50,8 @@ struct CardImage {
   int w = 0, h = 0, shown = -1;
   void load(int i);
   void free();
+  // (1.0.5) the pictures are decoded once (at start-up) and shared: free() only lets go of this one's
+  static void preload(int i);
 };
 
 // a found paper, readable at the left of the screen for a while (ui/clipCard.ts)

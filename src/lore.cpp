@@ -3,6 +3,7 @@
 #include "platform.h"
 #include "stb_image.h"
 #include <cmath>
+#include <map>
 #include <cstdio>
 #include <sstream>
 
@@ -155,18 +156,23 @@ int Lore::pick(const CameraView& cam, Room room, float tapX, float tapY, float w
 }
 
 // ======================================================================== the cards
-void CardImage::load(int i) {
-  if (i == shown && tex) return;
-  free();
+namespace {
+struct CachedCard { GLuint tex = 0; int w = 0, h = 0; };
+std::map<int, CachedCard> cardCache;
+}  // namespace
+void CardImage::preload(int i) {
+  if (cardCache.count(i)) return;
   char path[48];
   if (i == HEART) snprintf(path, sizeof path, "assets/cards/heart.png");
   else snprintf(path, sizeof path, "assets/cards/clip_%d.png", i);
   std::vector<uint8_t> png = plat::readFile(path);
-  int n = 0;
+  int w = 0, h = 0, n = 0;
   unsigned char* px = png.empty() ? nullptr : stbi_load_from_memory(png.data(), (int)png.size(), &w, &h, &n, 4);
   if (!px) { plat::log("no card %s", path); return; }
-  glGenTextures(1, &tex);
-  glBindTexture(GL_TEXTURE_2D, tex);
+  CachedCard c;
+  c.w = w; c.h = h;
+  glGenTextures(1, &c.tex);
+  glBindTexture(GL_TEXTURE_2D, c.tex);
   glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
   glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, px);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
@@ -174,12 +180,18 @@ void CardImage::load(int i) {
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
   stbi_image_free(px);
+  cardCache[i] = c;
+}
+void CardImage::load(int i) {
+  if (i == shown && tex) return;
+  free();
+  preload(i);  // (already done at start-up: this finds it)
+  auto it = cardCache.find(i);
+  if (it == cardCache.end()) return;
+  tex = it->second.tex; w = it->second.w; h = it->second.h;
   shown = i;
 }
-void CardImage::free() {
-  if (tex) glDeleteTextures(1, &tex);
-  tex = 0; shown = -1;
-}
+void CardImage::free() { tex = 0; shown = -1; }
 
 void ClipCard::show(int i, int found, int total, float sec, bool secretPaper) {
   img.load(i);

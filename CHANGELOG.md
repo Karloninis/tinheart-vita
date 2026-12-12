@@ -2,6 +2,15 @@
 
 Each version's section is used as the notes of its GitHub release.
 
+## 1.0.5
+- A controls screen: a PS Vita with a line from each button to what it does. It's one of the start-up screens, and How to Play > CONTROLS shows it any time.
+- The game loads behind the start-up screens, with a little clock in the corner until it's done, so the Vita's start-up spinner is gone in a moment. The screens can be skipped once it has loaded.
+- Starts faster from the second time on: the compiled shaders are kept in ux0:data/tinheart/cache.
+- The papers' pictures and Dean's calls are loaded at start-up, so picking up a paper or a call starting no longer makes the game stutter.
+- Fixed: the title music slowly dragged and broke up the longer it played (it also kept using more of the Vita's CPU).
+- The FPS counter is off, on or details: only details shows where each frame's time goes.
+- The hidden night select is gone: everyone plays the nights in order.
+
 ## 1.0.4
 - The licences screen names every library the game is built with and links this source code; the licence texts now come with the game (in its `licenses` folder).
 - The first version built and released by GitHub.

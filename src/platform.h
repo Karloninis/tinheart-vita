@@ -30,6 +30,13 @@ std::vector<uint8_t> readFile(const std::string& rel);  // relative to the app's
 std::vector<uint8_t> readSave();                        // ux0:data/tinheart/save.txt (empty if none)
 bool writeSave(const std::vector<uint8_t>& data);       // written to a temp file, then swapped in
 void quit();                                            // leave the app (QUIT on the title)
+// (1.0.5) a cache folder (ux0:data/tinheart/cache) for compiled shaders. cachePrepare (at the start of loading) empties it
+// when the build changed, or when the last start never reached cacheDone (it crashed while loading: maybe a bad file);
+// readCache gives an empty vector for a missing file; writeCache goes through a temp file
+void cachePrepare(const std::string& build);
+void cacheDone();
+std::vector<uint8_t> readCache(const std::string& name);
+bool writeCache(const std::string& name, const void* data, size_t n);
 // sound out: the Vita runs fill() on its own audio thread (48 kHz stereo 16-bit); the test build has none
 // (audioStart returns false and the game mixes in its loop, handing the samples to audioSink: --wav saves them)
 typedef void (*AudioFill)(int16_t* buf, int frames, void* user);
@@ -52,6 +59,7 @@ struct Script {
   float yaw = 0; bool hasYaw = false; int cam = -2; uint32_t press = 0, hold = 0; std::string ch; int frames = 0; std::string shot;
   std::vector<std::pair<std::string, std::string>> cmds;
   float tapX = -1, tapY = -1;
+  bool early = false;  // early=1: runs while the game is still loading
 };
 bool nextScriptStep(Script& out);
 void screenshot(const std::string& path);

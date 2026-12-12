@@ -33,7 +33,7 @@ class Menus {
   // a panel: title, subtitle, rows / a list / buttons; body draws anything else (in the 4:3 area)
   void panel(const std::string& title, const std::string& sub, const std::vector<MenuItem>& items, std::function<void(Ui&)> body = nullptr,
              PanelLayout layout = PL_NORMAL);
-  void pause(std::function<void()> resume, std::function<void()> quit, std::function<void()> skip = nullptr);
+  void pause(std::function<void()> resume, std::function<void()> quit);
   // 6 AM: the clock rolls over, the buttons come after 2.6 s (before: something to run first, then the buttons)
   void win(int night, std::function<void()> next, std::function<void()> menu, const std::string& stats,
            std::function<void(std::function<void()>)> before = nullptr);

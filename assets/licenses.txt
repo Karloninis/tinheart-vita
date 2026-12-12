@@ -42,6 +42,17 @@ voices made with Kokoro-82M by hexgrad (Apache License 2.0). No real person's vo
 was copied.
 
 ------------------------------------------------------------------------------------
+THE CONTROLS PICTURE
+
+The PS Vita on the controls screen is "PlayStation Vita illustration" by Tokyoship,
+Wikimedia Commons (https://commons.wikimedia.org/wiki/
+File:PlayStation_Vita_illustration.svg), Creative Commons Attribution 3.0 Unported
+(https://creativecommons.org/licenses/by/3.0/). Changed for this game: the logos were
+taken off, a picture of the game was put on its screen and the labels were added.
+PlayStation and PS Vita are trademarks of Sony Interactive Entertainment; this game
+isn't made, endorsed or sponsored by Sony.
+
+------------------------------------------------------------------------------------
 FONTS (SIL Open Font License 1.1, text below)
 
 VT323: Copyright 2011, The VT323 Project Authors (peter.hull@oikoi.com)

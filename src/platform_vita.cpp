@@ -11,11 +11,13 @@
 #include <psp2/kernel/clib.h>
 #include <psp2/io/stat.h>
 #include <psp2/io/fcntl.h>
+#include <psp2/io/dirent.h>
 #include <psp2/audioout.h>
 #include <psp2/kernel/threadmgr.h>
 #include <psp2/kernel/cpu.h>
 #include <cstdarg>
 #include <cstdio>
+#include <cstring>
 
 namespace plat {
 static uint32_t prevButtons = 0;
@@ -146,6 +148,54 @@ bool writeSave(const std::vector<uint8_t>& d) {
   if (!ok) return false;
   sceIoRemove(SAVE);
   return sceIoRename(tmp, SAVE) >= 0;
+}
+static const char* CACHE = "ux0:data/tinheart/cache";
+static std::string cacheFile(const char* n) { return std::string(CACHE) + "/" + n; }
+void cachePrepare(const std::string& build) {
+  sceIoMkdir(CACHE, 0777);
+  std::string was;
+  if (FILE* f = fopen(cacheFile("build.txt").c_str(), "rb")) { int c; while ((c = fgetc(f)) != EOF) was += (char)c; fclose(f); }
+  SceIoStat st;
+  bool crashed = sceIoGetstat(cacheFile("loading").c_str(), &st) >= 0;
+  if (was != build || crashed) {
+    if (crashed) log("the last start didn't finish loading: clearing the shader cache");
+    SceUID d = sceIoDopen(CACHE);
+    if (d >= 0) {
+      SceIoDirent e;
+      std::vector<std::string> names;
+      memset(&e, 0, sizeof e);
+      while (sceIoDread(d, &e) > 0) {
+        if (!SCE_S_ISDIR(e.d_stat.st_mode)) names.push_back(e.d_name);
+        memset(&e, 0, sizeof e);
+      }
+      sceIoDclose(d);
+      for (const std::string& n : names) sceIoRemove(cacheFile(n.c_str()).c_str());
+    }
+    if (FILE* f = fopen(cacheFile("build.txt").c_str(), "wb")) { fwrite(build.data(), 1, build.size(), f); fclose(f); }
+  }
+  if (FILE* f = fopen(cacheFile("loading").c_str(), "wb")) fclose(f);
+}
+void cacheDone() { sceIoRemove(cacheFile("loading").c_str()); }
+std::vector<uint8_t> readCache(const std::string& name) {
+  std::vector<uint8_t> out;
+  FILE* f = fopen((std::string(CACHE) + "/" + name).c_str(), "rb");
+  if (!f) return out;
+  fseek(f, 0, SEEK_END);
+  long n = ftell(f);
+  fseek(f, 0, SEEK_SET);
+  if (n > 0) { out.resize(n); if (fread(out.data(), 1, n, f) != (size_t)n) out.clear(); }
+  fclose(f);
+  return out;
+}
+bool writeCache(const std::string& name, const void* data, size_t n) {
+  std::string path = std::string(CACHE) + "/" + name, tmp = path + ".tmp";
+  FILE* f = fopen(tmp.c_str(), "wb");
+  if (!f) return false;
+  bool ok = fwrite(data, 1, n, f) == n;
+  fclose(f);
+  if (!ok) { sceIoRemove(tmp.c_str()); return false; }
+  sceIoRemove(path.c_str());
+  return sceIoRename(tmp.c_str(), path.c_str()) >= 0;
 }
 void quit() { sceKernelExitProcess(0); }
 

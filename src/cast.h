@@ -141,8 +141,16 @@ class Cast {
   std::vector<Character> chars;
   std::vector<std::string> morphNames, boneNames;
   bool load(const std::vector<uint8_t>& data);
+  // (1.0.5) the same in steps: beginLoad, then loadStep until it says it's done (ok tells how it went)
+  bool beginLoad(const std::vector<uint8_t>& data);
+  bool loadStep();
+  bool ok = false;
   Character* get(const std::string& id) { for (auto& c : chars) if (c.id == id) return &c; return nullptr; }
   int morph(const std::string& n) const { for (size_t i = 0; i < morphNames.size(); i++) if (morphNames[i] == n) return (int)i; return -1; }
+
+ private:
+  struct Loading;
+  Loading* loading = nullptr;
 };
 
 // draws the cast into the current target (called by the Renderer after the building)

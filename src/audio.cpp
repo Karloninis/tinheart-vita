@@ -5,6 +5,7 @@
 #include <atomic>
 #include <cstdlib>
 #include <cmath>
+#include <map>
 #include <cstring>
 #include <functional>
 #include <memory>
@@ -461,7 +462,10 @@ void stopLoop(Out* o) {
 }
 
 // state the loops and the music box keep (touched only on the audio thread)
-Out *fanO = nullptr, *droneO = nullptr, *buzzO[2] = {nullptr, nullptr}, *staticO = nullptr, *musicO = nullptr;
+Out *fanO = nullptr, *droneO = nullptr, *buzzO[2] = {nullptr, nullptr}, *staticO = nullptr;
+// (1.0.5) each note of the music box is its own short sound, tagged MUSIC: they used to pile up inside one
+// never-ending sound, so the audio core did a little more work every note until the menu music broke up
+constexpr int TAG_MUSIC = 3;
 float clankT = 20;
 // the music box tune is scheduled from the game thread's update (a setInterval in the browser)
 struct Music { bool on = false; float vol = 0.5f; int i = 0; double next = 0; } music;
@@ -517,7 +521,8 @@ void Audio::update(float dt) {
       double at = music.next;
       if (n > 0) {
         float f = midi((float)n) * (1 + (frandA() - 0.5f) * 0.006f);
-        E.post([at, f]() { if (musicO && alive(musicO)) bell(musicO, musicO, at, f, 0.22f); });
+        float vol = music.vol;
+        E.post([at, f, vol]() { Out* o = out(-0.55f, vol); o->tag = TAG_MUSIC; bell(o, o, at, f, 0.22f); o->finish(); });
       }
       music.next += 0.44 + frandA() * 0.05 + (music.i % N == N - 1 ? 0.6 : 0);
       music.i++;
@@ -714,14 +719,18 @@ void Audio::powerDown() {
 void Audio::musicBox(float vol) {
   stopMusic();
   music.on = true; music.vol = vol; music.i = 0; music.next = 0;
-  E.post([vol]() { musicO = out(-0.55f, vol); musicO->loop = true; });
 }
 void Audio::stopMusic() {
   music.on = false;
-  E.post([]() {
-    if (musicO && alive(musicO)) { musicO->gain.setTargetAtTime(0.0001f, E.t(), 0.2f); musicO->loop = false; musicO->end = E.t() + 1.6; }
-    musicO = nullptr;
+  E.post([]() {  // the notes still ringing fade out
+    for (auto& v : E.voices)
+      if (v->tag == TAG_MUSIC) { v->gain.setTargetAtTime(0.0001f, E.t(), 0.2f); v->end = std::min(v->end, E.t() + 1.6); }
   });
+}
+int Audio::debugNodes() {  // the test build: how much the mixer is carrying (sounds, nodes)
+  size_t n = 0;
+  for (auto& v : E.voices) n += v->nodes.size();
+  return (int)(E.voices.size() * 100000 + n);
 }
 // the jumpscare scream: detuned saws with jittering pitch through distortion, noise, a low growl
 void Audio::scream() {
@@ -1000,8 +1009,17 @@ void Audio::blip(float pitch) { SOUND(Out* o = out(0, 0.5f); tone(o, o, t, 880 *
 void Audio::thunder() { SOUND(Out* o = out(0, 0.9f); hit(o, o, t, 300, 0.5f, 1, 1.4f, LP); hit(o, o, t + 0.15, 120, 0.7f, 0.8f, 2.2f, LP); o->finish();) }
 
 // ---------------- voices ----------------
-static VoicePlayer* startVoice(const std::string& file, float pan, float vol) {
+// (1.0.5) the clips read at start-up (Audio::preloadVoice), so starting one doesn't wait on the memory card
+static std::map<std::string, std::vector<uint8_t>> voiceFiles;
+void Audio::preloadVoice(const std::string& file) {
+  if (voiceFiles.count(file)) return;
   std::vector<uint8_t> d = plat::readFile("assets/" + file);
+  if (d.empty()) plat::log("audio: no %s", file.c_str());
+  else voiceFiles[file] = std::move(d);
+}
+static VoicePlayer* startVoice(const std::string& file, float pan, float vol) {
+  auto pre = voiceFiles.find(file);
+  std::vector<uint8_t> d = pre != voiceFiles.end() ? pre->second : plat::readFile("assets/" + file);
   if (d.empty()) { plat::log("audio: no %s", file.c_str()); return nullptr; }
   players.emplace_back(new VoicePlayer());
   VoicePlayer* p = players.back().get();

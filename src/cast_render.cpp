@@ -3,6 +3,7 @@
 // for each light, plus ambient on the lit colour) with the PSX vertex snap and fog; PSX parts get Gouraud Lambert.
 // Then the eye glows: additive camera-facing sprites.
 #include "cast.h"
+#include "progcache.h"
 #include "platform.h"
 #include <algorithm>
 #include <cstdio>
@@ -149,34 +150,14 @@ const char* PREFIX = "";
 #else
 const char* PREFIX = "precision highp float;\n";
 #endif
-GLuint sh(GLenum t, const char* src) {
-  GLuint s = glCreateShader(t);
-  std::string full = (t == GL_FRAGMENT_SHADER ? std::string(PREFIX) : std::string()) + src;
-  const char* p = full.c_str();
-  glShaderSource(s, 1, &p, nullptr);
-  glCompileShader(s);
-  GLint ok = 0;
-  glGetShaderiv(s, GL_COMPILE_STATUS, &ok);
-  if (!ok) { char log[2048] = {0}; glGetShaderInfoLog(s, sizeof log, nullptr, log); plat::log("cast shader: %s", log); }
-  return s;
-}
-GLuint prog(const char* vs, const char* fs) {
-  GLuint p = glCreateProgram();
-  glAttachShader(p, sh(GL_VERTEX_SHADER, vs));
-  glAttachShader(p, sh(GL_FRAGMENT_SHADER, fs));
-  glLinkProgram(p);
-  GLint ok = 0;
-  glGetProgramiv(p, GL_LINK_STATUS, &ok);
-  if (!ok) { char log[2048] = {0}; glGetProgramInfoLog(p, sizeof log, nullptr, log); plat::log("cast program: %s", log); }
-  return p;
-}
+GLuint prog(const char* tag, const char* vs, const char* fs) { return buildProgram(tag, vs, std::string(PREFIX) + fs); }
 }  // namespace
 
 bool CastRenderer::init() {
 #ifndef __vita__
   if (const char* e = getenv("TINHEART_LOD")) lodMode = atoi(e);
 #endif
-  p.id = prog(VS, FS);
+  p.id = prog("cast", VS, FS);
   GLuint id = p.id;
   p.aPos = glGetAttribLocation(id, "aPos"); p.aNrm = glGetAttribLocation(id, "aNrm"); p.aUv = glGetAttribLocation(id, "aUv");
   p.aJ = glGetAttribLocation(id, "aJ"); p.aW = glGetAttribLocation(id, "aW");
@@ -194,7 +175,7 @@ bool CastRenderer::init() {
   p.uEmis = glGetUniformLocation(id, "uEmis"); p.uEmisMap = glGetUniformLocation(id, "uEmisMap"); p.uEmisTex = glGetUniformLocation(id, "uEmisTex"); p.uOpacity = glGetUniformLocation(id, "uOpacity");
   p.uCutoff = glGetUniformLocation(id, "uCutoff");
   p.uGhost = glGetUniformLocation(id, "uGhost"); p.uRes = glGetUniformLocation(id, "uRes");
-  sprProg = prog(SVS, SFS);
+  sprProg = prog("sprite", SVS, SFS);
   sPos = glGetAttribLocation(sprProg, "aPos"); sUv = glGetAttribLocation(sprProg, "aUv");
   sTex = glGetUniformLocation(sprProg, "uTex"); sCol = glGetUniformLocation(sprProg, "uCol");
   glGenBuffers(1, &sprVbo);

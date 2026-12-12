@@ -70,40 +70,79 @@ void buildLod(const uint8_t* vb, const uint8_t* ib, uint32_t nv, uint32_t ni, fl
 }
 }  // namespace
 
+// (1.0.5) the cast loads in steps so the start-up screens keep moving: the header first, then the textures a few MB at a
+// time, then one character per step (each builds its far copies, the slow part)
+struct Cast::Loading {
+  std::vector<uint8_t> data;
+  R r{nullptr, nullptr};
+  uint32_t version = 0, texLeft = 0;
+  int charsLeft = -1;  // -1 = the character count isn't read yet
+};
+
 bool Cast::load(const std::vector<uint8_t>& data) {
+  if (!beginLoad(data)) return false;
+  while (!loadStep()) {}
+  return ok;
+}
+
+bool Cast::beginLoad(const std::vector<uint8_t>& data) {
+  delete loading;
+  loading = nullptr;
+  ok = false;
   if (data.size() < 8 || std::memcmp(data.data(), "TCC1", 4)) { plat::log("cast: bad file"); return false; }
-  uint32_t version;
-  std::memcpy(&version, data.data() + 4, 4);
-  R r{data.data() + 8, data.data() + data.size()};
+  loading = new Loading();
+  Loading& L = *loading;
+  L.data = data;
+  std::memcpy(&L.version, L.data.data() + 4, 4);
+  L.r = R{L.data.data() + 8, L.data.data() + L.data.size()};
+  R& r = L.r;
   int nm = r.get<uint8_t>();
   for (int i = 0; i < nm; i++) morphNames.push_back(r.str());
   int nb = r.get<uint8_t>();
   for (int i = 0; i < nb; i++) boneNames.push_back(r.str());
-  uint32_t nt = r.get<uint32_t>();
-  for (uint32_t i = 0; i < nt && r.ok; i++) {
-    Texture t;
-    t.name = r.str();
-    t.w = r.get<uint16_t>(); t.h = r.get<uint16_t>();
-    uint8_t ws = r.get<uint8_t>(), wt = r.get<uint8_t>(), filt = r.get<uint8_t>();
-    r.get<uint8_t>();
-    const uint8_t* px = r.take((size_t)t.w * t.h * 4);
-    if (!px) break;
-    glGenTextures(1, &t.id);
-    glBindTexture(GL_TEXTURE_2D, t.id);
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, t.w, t.h, 0, GL_RGBA, GL_UNSIGNED_BYTE, px);
-    GLint fl = filt ? GL_LINEAR : GL_NEAREST;
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, fl);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, fl);
-    auto wrap = [](uint8_t w) { return w == 0 ? GL_REPEAT : w == 2 ? GL_MIRRORED_REPEAT : GL_CLAMP_TO_EDGE; };
-    // NPOT textures can't repeat on GLES2: clamp those (the VRoid atlases never rely on wrapping)
-    bool pot = !(t.w & (t.w - 1)) && !(t.h & (t.h - 1));
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, pot ? wrap(ws) : GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, pot ? wrap(wt) : GL_CLAMP_TO_EDGE);
-    textures.push_back(t);
+  L.texLeft = r.get<uint32_t>();
+  return true;
+}
+
+bool Cast::loadStep() {
+  if (!loading) return true;
+  Loading& L = *loading;
+  R& r = L.r;
+  const uint32_t version = L.version;
+  if (L.texLeft > 0 && r.ok) {
+    size_t budget = 0;
+    while (L.texLeft > 0 && r.ok && budget < (3u << 20)) {
+      L.texLeft--;
+      Texture t;
+      t.name = r.str();
+      t.w = r.get<uint16_t>(); t.h = r.get<uint16_t>();
+      uint8_t ws = r.get<uint8_t>(), wt = r.get<uint8_t>(), filt = r.get<uint8_t>();
+      r.get<uint8_t>();
+      const uint8_t* px = r.take((size_t)t.w * t.h * 4);
+      if (!px) break;
+      glGenTextures(1, &t.id);
+      glBindTexture(GL_TEXTURE_2D, t.id);
+      glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+      glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, t.w, t.h, 0, GL_RGBA, GL_UNSIGNED_BYTE, px);
+      GLint fl = filt ? GL_LINEAR : GL_NEAREST;
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, fl);
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, fl);
+      auto wrap = [](uint8_t w) { return w == 0 ? GL_REPEAT : w == 2 ? GL_MIRRORED_REPEAT : GL_CLAMP_TO_EDGE; };
+      // NPOT textures can't repeat on GLES2: clamp those (the VRoid atlases never rely on wrapping)
+      bool pot = !(t.w & (t.w - 1)) && !(t.h & (t.h - 1));
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, pot ? wrap(ws) : GL_CLAMP_TO_EDGE);
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, pot ? wrap(wt) : GL_CLAMP_TO_EDGE);
+      textures.push_back(t);
+      budget += (size_t)t.w * t.h * 4;
+    }
+    return false;
   }
-  int nc = r.get<uint8_t>();
-  for (int ci = 0; ci < nc && r.ok; ci++) {
+  if (L.charsLeft < 0) {
+    L.charsLeft = r.ok ? r.get<uint8_t>() : 0;
+    return false;
+  }
+  if (L.charsLeft > 0 && r.ok) {
+    L.charsLeft--;
     chars.emplace_back();
     Character& c = chars.back();
     c.boneNames = &boneNames;
@@ -266,11 +305,15 @@ bool Cast::load(const std::vector<uint8_t>& data) {
     c.pose = c.basePose;
     c.motionT = frand() * 10; c.keyPhase = frand(); c.tiltT = 2 + frand() * 4;
     c.computeWorld();
+    return false;
   }
   size_t verts = 0, draws = 0;
   for (auto& c : chars) { draws += c.draws.size(); for (auto& d : c.draws) verts += d.nv; }
   plat::log("cast: %d characters, %d textures, %d draws, %d verts%s", (int)chars.size(), (int)textures.size(), (int)draws, (int)verts, r.ok ? "" : " (TRUNCATED)");
-  return r.ok;
+  ok = r.ok;
+  delete loading;
+  loading = nullptr;
+  return true;
 }
 
 // ======================================================================== the animatronic

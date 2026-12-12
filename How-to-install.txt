@@ -28,7 +28,11 @@ Controls
    In the memories: Cross (or a tap) for the next line, d-pad / stick to walk (or tap where to go), Start skips.
    Menus: d-pad + Cross, Circle goes back; everything can be tapped too.
 
-Your save lives in ux0:data/tinheart/save.txt.
+   The same controls are on a screen at start-up and in How to Play > CONTROLS.
+
+Your save lives in ux0:data/tinheart/save.txt. The first start of a new version takes a few seconds longer
+(the shaders compile; the clock in the corner shows it's loading). After that they're kept in
+ux0:data/tinheart/cache and it starts faster.
 
 If something looks or sounds wrong, closes, or shows a pink screen: send ux0:data/tinheart/log.txt
 (VitaShell can open and copy it) and say what you were doing: open an issue on the game's

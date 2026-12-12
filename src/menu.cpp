@@ -40,10 +40,8 @@ void Menus::panel(const std::string& ti, const std::string& sub, const std::vect
   titleText = ti; subText = sub; body = b; layout = l;
 }
 
-void Menus::pause(std::function<void()> resume, std::function<void()> quit, std::function<void()> skip) {
-  std::vector<MenuItem> it = {{"RESUME", resume}};
-  if (skip) it.push_back({"SKIP NIGHT (karlo mode)", skip});
-  it.push_back({"QUIT TO MENU", quit});
+void Menus::pause(std::function<void()> resume, std::function<void()> quit) {
+  std::vector<MenuItem> it = {{"RESUME", resume}, {"QUIT TO MENU", quit}};
   panel("PAUSED", "", it);
 }
 

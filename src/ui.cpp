@@ -1,4 +1,5 @@
 #include "ui.h"
+#include "progcache.h"
 #include "platform.h"
 #include <cstring>
 
@@ -30,17 +31,6 @@ const char* PREFIX = "";
 #else
 const char* PREFIX = "precision highp float;\n";
 #endif
-GLuint sh(GLenum t, const std::string& src) {
-  GLuint s = glCreateShader(t);
-  std::string full = (t == GL_FRAGMENT_SHADER ? std::string(PREFIX) : std::string()) + src;
-  const char* p = full.c_str();
-  glShaderSource(s, 1, &p, nullptr);
-  glCompileShader(s);
-  GLint ok = 0;
-  glGetShaderiv(s, GL_COMPILE_STATUS, &ok);
-  if (!ok) { char log[1024] = {0}; glGetShaderInfoLog(s, sizeof log, nullptr, log); plat::log("ui shader: %s", log); }
-  return s;
-}
 uint32_t nextCode(const std::string& s, size_t& i) {
   unsigned char c = s[i++];
   if (c < 0x80) return c;
@@ -85,10 +75,7 @@ bool Ui::init() {
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-  prog = glCreateProgram();
-  glAttachShader(prog, sh(GL_VERTEX_SHADER, VS));
-  glAttachShader(prog, sh(GL_FRAGMENT_SHADER, FS));
-  glLinkProgram(prog);
+  prog = buildProgram("ui", VS, std::string(PREFIX) + FS);
   aPos = glGetAttribLocation(prog, "aPos"); aUv = glGetAttribLocation(prog, "aUv"); aCol = glGetAttribLocation(prog, "aCol");
   uTex = glGetUniformLocation(prog, "uTex"); uImg = glGetUniformLocation(prog, "uImg");
   glGenBuffers(1, &vbo);

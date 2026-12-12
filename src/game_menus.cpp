@@ -130,46 +130,14 @@ void Game::showTitle() {
   char cont[48];
   snprintf(cont, sizeof cont, "CONTINUE  \xc2\xb7  NIGHT %d", std::min(save.night, 5));
   items.push_back({cont, [this]() { startNight(std::min(save.night, 5)); }, !castReady || save.night <= 1});
-  // with night select on (karlo mode), Night 6 and the Custom Night live in there
-  if (save.dev) items.push_back({"NIGHT SELECT", [this]() { openNightSelect(); }, !castReady});
-  else {
-    if (save.beat5) items.push_back({"NIGHT 6", [this]() { startNight(6); }, !castReady});
-    if (save.beat6) items.push_back({"CUSTOM NIGHT", [this]() { openCustom(); }, !castReady});
-  }
+  if (save.beat5) items.push_back({"NIGHT 6", [this]() { startNight(6); }, !castReady});
+  if (save.beat6) items.push_back({"CUSTOM NIGHT", [this]() { openCustom(); }, !castReady});
   if (save.beat5 || !save.lore.empty() || !save.memories.empty()) items.push_back({"EXTRAS", [this]() { extrasMain(); }});
   items.push_back({"HOW TO PLAY", [this]() { openHowTo(); }});
   items.push_back({"OPTIONS", [this]() { openOptions(); }});
   items.push_back({"CREDITS", [this]() { openCredits(); }});
   items.push_back({"QUIT", []() { plat::quit(); }});
   menus.title(items, starCount(), "an original game by Karlo  \xc2\xb7  contains flashing lights and loud sounds", VERSION);
-}
-
-// the dev code ("karlo" typed in the browser; here: tap the logo seven times): everything unlocked, NIGHT SELECT on
-// the title, and SKIP NIGHT in the pause menu
-void Game::karloMode() {
-  save.night = std::max(save.night, 5); save.beat5 = save.beat6 = save.beatCustom = save.beatMax = true; save.dev = true;
-  save.lore.clear();
-  for (size_t i = 0; i < lore.clips.size(); i++) save.lore.push_back((int)i);
-  save.memories = {1, 2, 3, 4, 5, 6};
-  save.challenges.clear();
-  for (const Challenge& c : CHALLENGES) save.challenges.push_back(c.name);
-  save.heart = save.trueEnd = save.walter = true;
-  writeSave(save);
-  audio.fixed();
-  hud.toast("\xe2\x99\xa5 KARLO MODE \xe2\x99\xa5\neverything unlocked \xc2\xb7 NIGHT SELECT is on the title", 5);
-  if (state == G_MENU && !jump.on) showTitle();
-}
-
-void Game::openNightSelect() {
-  std::vector<MenuItem> it;
-  for (int n = 1; n <= 6; n++) {
-    char l[16];
-    snprintf(l, sizeof l, "NIGHT %d", n);
-    it.push_back({l, [this, n]() { startNight(n); }});
-  }
-  it.push_back({"CUSTOM NIGHT", [this]() { openCustom(); }});
-  it.push_back({"BACK", [this]() { showTitle(); }});
-  menus.panel("NIGHT SELECT", "karlo mode \xc2\xb7 SKIP NIGHT is in the pause menu", it);
 }
 
 void Game::openHowTo() {
@@ -189,8 +157,8 @@ void Game::openHowTo() {
       "Window: knocking means Mint is at the glass: roll the blinds down (*\xc3\x97*)",
       "Papers: spot one on a camera or your desk, *tap* it or press *\xe2\x96\xbc*: the caf\xc3\xa9's story",
   };
-  menus.panel("HOW TO PLAY", "", {{"BACK", [this]() { showTitle(); }}},
-              [](Ui& ui) { richText(ui, X0 + 14 * U, 49 * U, W - 28 * U, FS_TINY, 18 * 1.15f, TEXT, rgb(0xd8d0bc)); });
+  menus.panel("HOW TO PLAY", "", {{"CONTROLS", [this]() { openControls(); }}, {"BACK", [this]() { showTitle(); }}},
+              [](Ui& ui) { richText(ui, X0 + 14 * U, 49 * U, W - 28 * U, FS_TINY, 18 * 1.15f, TEXT, rgb(0xd8d0bc)); }, PL_ROWBUTTONS);
 }
 
 void Game::openOptions() {
@@ -219,8 +187,8 @@ void Game::openOptions() {
   it.push_back(aff);
   MenuItem fps;
   fps.label = "FPS counter"; fps.kind = IK_ROW;
-  fps.value = [s]() { return std::string(s->fps ? "on" : "off"); };
-  fps.adjust = [s, change](int) { s->fps = !s->fps; change(); };
+  fps.value = [s]() { return std::string(s->fps == 2 ? "details" : s->fps ? "on" : "off"); };
+  fps.adjust = [s, change](int d) { s->fps = (s->fps + (d < 0 ? 2 : 1)) % 3; change(); };
   it.push_back(fps);
   it.push_back({"ERASE SAVE", [this]() { confirmErase(); }});
   it.push_back({"BACK", [this]() { showTitle(); }});
@@ -230,8 +198,8 @@ void Game::openOptions() {
 // ERASE SAVE's are-you-sure (1.0.2): what goes, what stays
 void Game::confirmErase() {
   menus.panel("ERASE SAVE?",
-              "Every night you've reached, Night 6, the Custom Night and its challenges, the Extras, the papers, the memories, the stars and "
-              "karlo mode go back to the start. Your options stay. This can't be undone.",
+              "Every night you've reached, Night 6, the Custom Night and its challenges, the Extras, the papers, the memories and the stars "
+              "go back to the start. Your options stay. This can't be undone.",
               {{"ERASE EVERYTHING", [this]() { eraseSave(); }}, {"BACK", [this]() { openOptions(); }}});
   menus.select(1);
 }
@@ -251,7 +219,9 @@ void Game::openCredits() {
       "Parfait: AvatarSample_G \xc2\xb7 Mint: AvatarSample_F \xc2\xb7 Yuzu: AvatarSample_E", "Goma: Sendagaya Shino \xc2\xb7 ???: Base_Male", "",
       "Voices: Chatterbox-Turbo by Resemble AI (MIT), from synthetic voices made with Kokoro-82M (Apache-2.0)", "",
       "Fonts: VT323 by Peter Hull, UnifrakturMaguntia by j. 'mach' wust, Oswald by Vernon Adams (SIL OFL 1.1)",
-      "PS Vita version built with VitaSDK, vitaGL and stb", "All other art, sound and music is original and made in code."};
+      "PS Vita version built with VitaSDK, vitaGL and stb",
+      "The controls screen's PS Vita: Tokyoship, CC BY 3.0 (logos removed)",
+      "All other art, sound and music is original and made in code."};
   menus.panel("CREDITS", "", {{"LICENCES", [this]() { openLicences(); }}, {"BACK", [this]() { showTitle(); }}},
               [this](Ui& ui) { richText(ui, X0 + 20 * U, 48 * U, W - 40 * U, FS_TINY, 18 * 1.15f, TEXT, rgb(0xd8d0bc), true); }, PL_ROWBUTTONS);
 }
@@ -322,7 +292,7 @@ void Game::openCustom() {
     it.push_back(r);
   }
   it.push_back({"START", [this]() { startNight(7); }});
-  it.push_back({"BACK", [this]() { if (save.dev) openNightSelect(); else showTitle(); }});
+  it.push_back({"BACK", [this]() { showTitle(); }});
   int c = challengeFor(customLevels);
   std::string blurb = c >= 0 ? CHALLENGES[c].blurb : "set each one's aggression, 0-20, or pick a challenge";
   menus.panel("CUSTOM NIGHT", blurb, it);

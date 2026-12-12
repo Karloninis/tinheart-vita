@@ -54,10 +54,23 @@ class Game {
   bool dbgOn = false;   // test build: look through this camera (like the browser game's __debugCam)
   CameraView dbgCam;
   double perfSwap = 0;  // ms the last frame waited in the swap (main.cpp times it; the FPS counter shows it)
+  bool loaded = false;  // (1.0.5) false while the start-up screens are up and the game is still loading (loadStep)
 
  private:
   enum GState { G_MENU, G_NIGHT, G_END, G_PAUSED, G_SECRET };
   GState state = G_MENU;
+  // (1.0.5) loading in steps behind the start-up screens, a pixel clock in the corner while it goes
+  int loadPhase = 0, loadSub = 0;
+  double loadStart = 0;
+  float loadedT = 0;  // since loading finished (the clock fades out)
+  std::vector<uint8_t> sceneData;
+  bool loadStep();
+  void drawLoadClock(Ui& ui, float alpha);
+  // the controls picture (the start-up screens, How to Play > CONTROLS)
+  GLuint controlsTex = 0;
+  bool controlsOpen = false;
+  void openControls();
+  void drawControls(Ui& ui);
   int nightNo = 1;
   int customLevels[A_COUNT] = {10, 10, 10, 10};
   Night night;
@@ -98,8 +111,6 @@ class Game {
   // the 8-bit memories between nights (over everything; the 3D waits meanwhile)
   mem::Memory memory;
   std::vector<std::string> licenceLines;
-  float logoTaps[7] = {-9, -9, -9, -9, -9, -9, -9};
-  int logoTapI = 0;
   // input
   bool touchWas = false, touchMoved = false;
   float touchX0 = 0, touchY0 = 0, tapX = -1, tapY = -1;
@@ -160,7 +171,6 @@ class Game {
   void openCredits();
   void openLicences();
   void openCustom();
-  void openNightSelect();
   void extrasMain();
   void extrasCast(int i);
   void extrasJumps();
@@ -170,6 +180,5 @@ class Game {
   void previewJump(AgentId id, std::function<void()> done);
   void playVoicemail(const std::string& key);
   void showMemory(int night, std::function<void()> done);
-  void karloMode();
   std::string resetHint() const { return "press \xe2\x96\xb2 RESET on the breaker box"; }
 };

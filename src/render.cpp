@@ -1,4 +1,5 @@
 #include "render.h"
+#include "progcache.h"
 #include "platform.h"
 #include <algorithm>
 #include <cstdio>
@@ -253,40 +254,12 @@ const char* PREFIX = "";
 const char* PREFIX = "precision highp float;\n";
 #endif
 
-GLuint compile(GLenum type, const std::string& src) {
-  GLuint s = glCreateShader(type);
-  std::string full = (type == GL_FRAGMENT_SHADER ? std::string(PREFIX) : std::string()) + src;
-  const char* p = full.c_str();
-  glShaderSource(s, 1, &p, nullptr);
-  glCompileShader(s);
-  GLint ok = 0;
-  glGetShaderiv(s, GL_COMPILE_STATUS, &ok);
-  if (!ok) {
-    char log[2048] = {0};
-    glGetShaderInfoLog(s, sizeof log, nullptr, log);
-    plat::log("shader compile failed: %s", log);
-  }
-  return s;
-}
-GLuint link(const std::string& vs, const std::string& fs) {
-  GLuint p = glCreateProgram();
-  glAttachShader(p, compile(GL_VERTEX_SHADER, vs));
-  glAttachShader(p, compile(GL_FRAGMENT_SHADER, fs));
-  glLinkProgram(p);
-  GLint ok = 0;
-  glGetProgramiv(p, GL_LINK_STATUS, &ok);
-  if (!ok) {
-    char log[2048] = {0};
-    glGetProgramInfoLog(p, sizeof log, nullptr, log);
-    plat::log("program link failed: %s", log);
-  }
-  return p;
-}
+GLuint link(const char* tag, const std::string& vs, const std::string& fs) { return buildProgram(tag, vs, std::string(PREFIX) + fs); }
 void u3(GLint l, const V3& v) { if (l >= 0) glUniform3f(l, v.x, v.y, v.z); }
 }  // namespace
 
 bool Renderer::makeProg(Prog& p, bool liveLighting) {
-  p.id = link(std::string(VS_COMMON) + (liveLighting ? VS_LIVE : VS_BAKED) + VS_MAIN, FS_SCENE);
+  p.id = link(liveLighting ? "scene-live" : "scene-baked", std::string(VS_COMMON) + (liveLighting ? VS_LIVE : VS_BAKED) + VS_MAIN, FS_SCENE);
   GLuint id = p.id;
   p.aPos = glGetAttribLocation(id, "aPos"); p.aNrm = glGetAttribLocation(id, "aNrm"); p.aUv = glGetAttribLocation(id, "aUv");
   p.aCol = glGetAttribLocation(id, "aCol"); p.aWa = glGetAttribLocation(id, "aWa"); p.aWb = glGetAttribLocation(id, "aWb");
@@ -319,16 +292,27 @@ void Renderer::locatePost(PostProg& q) {
 }
 
 bool Renderer::init() {
-  bool ok = makeProg(baked, false) & makeProg(live, true);
-  ok = castR.init() && ok;
-  postFull.id = link(VS_POST, FS_POST);
-  locatePost(postFull);
-  postLite.id = link(VS_POST, FS_POST_LITE);
-  locatePost(postLite);
-  blit = link(VS_POST, FS_BLIT);
-  bPos = glGetAttribLocation(blit, "aPos"); bPost = glGetUniformLocation(blit, "tPost"); bOut = glGetUniformLocation(blit, "uOut");
-  bWarp = glGetUniformLocation(blit, "uWarp"); bScan = glGetUniformLocation(blit, "uScan"); bFlash = glGetUniformLocation(blit, "uFlash");
-  bFade = glGetUniformLocation(blit, "uFade"); bFlashCol = glGetUniformLocation(blit, "uFlashColor");
+  for (int i = 0; i < INIT_STEPS; i++) initStep(i);
+  return !broken;
+}
+
+// (1.0.5) one program per step, so the start-up screens keep moving while the shaders compile (Game's loading)
+void Renderer::initStep(int i) {
+  switch (i) {
+    case 0: progsOk = makeProg(baked, false); return;
+    case 1: progsOk = makeProg(live, true) && progsOk; return;
+    case 2: progsOk = castR.init() && progsOk; return;
+    case 3: postFull.id = link("post-full", VS_POST, FS_POST); locatePost(postFull); return;
+    case 4: postLite.id = link("post-lite", VS_POST, FS_POST_LITE); locatePost(postLite); return;
+    case 5:
+      blit = link("blit", VS_POST, FS_BLIT);
+      bPos = glGetAttribLocation(blit, "aPos"); bPost = glGetUniformLocation(blit, "tPost"); bOut = glGetUniformLocation(blit, "uOut");
+      bWarp = glGetUniformLocation(blit, "uWarp"); bScan = glGetUniformLocation(blit, "uScan"); bFlash = glGetUniformLocation(blit, "uFlash");
+      bFade = glGetUniformLocation(blit, "uFade"); bFlashCol = glGetUniformLocation(blit, "uFlashColor");
+      return;
+    default: break;
+  }
+  bool ok = progsOk;
   const float q[] = {-1, -1, 1, -1, -1, 1, 1, 1};
   glGenBuffers(1, &quad);
   glBindBuffer(GL_ARRAY_BUFFER, quad);
@@ -387,7 +371,6 @@ bool Renderer::init() {
   glGetProgramiv(live.id, GL_LINK_STATUS, &lOk);
   broken = !(ok && postOk && bOk && lOk);
   plat::log("renderer ready (%s)", broken ? "SHADER PROBLEMS" : "ok");
-  return !broken;
 }
 
 namespace {

@@ -29,10 +29,13 @@ class Renderer {
   Cast* cast = nullptr;  // drawn after the building
   CastRenderer castR;
   bool init();
+  static constexpr int INIT_STEPS = 7;  // the shader programs one at a time, then buffers and targets
+  void initStep(int i);
   // camFeed: render at half resolution (the CCTV look)
   void render(Scene& s, const CameraView& cam, float time, bool camFeed = false);
   int drawsLastFrame = 0;
-  bool broken = false;  // a shader didn't compile: the screen shows magenta (details in log.txt)
+  bool broken = false;
+  bool progsOk = true;  // a shader didn't compile: the screen shows magenta (details in log.txt)
   // could the last frame's camera see a character standing here (a roomy box round her feet)? Game::frame animates
   // the ones it couldn't less often
   bool sawLast(const V3& foot) const;

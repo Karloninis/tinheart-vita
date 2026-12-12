@@ -234,19 +234,21 @@ void IntroCard::draw(Ui& ui) {
 // ======================================================================== Splash
 namespace {
 const char* CREATORS[] = {"@Chriz_zirhC", "@Dillerson-d4p"};  // game/creators.ts
-const float HOLD[2] = {4.5f, 6};
+const int PAGES = 3;
+const float HOLD[PAGES] = {4.5f, 7, 6};
 }  // namespace
 void Splash::run(std::function<void()> d) { done = d; active = true; page = -1; fadeOut = -1; next(); }
 void Splash::next() {
   page++; t = 0;
-  if (page >= 2) { active = false; fadeOut = 0.5f; if (done) done(); }
+  if (page >= PAGES) { active = false; fadeOut = 0.5f; if (done) done(); }
 }
 // on to the next screen (ignored for a moment after one appears, so a double press doesn't skip two)
-void Splash::skip() { if (active && t > 0.35f) next(); }
+void Splash::skip() { if (active && !locked && t > 0.35f) next(); }
 void Splash::tick(float dt) {
   if (fadeOut > 0) fadeOut -= dt;
   if (!active) return;
   t += dt;
+  if (locked && page == PAGES - 1) t = std::fmin(t, 0.45f + HOLD[page]);  // still loading: the last screen stays
   if (t > 0.45f + HOLD[page] + 0.45f) next();
 }
 void Splash::draw(Ui& ui) {
@@ -282,6 +284,10 @@ void Splash::draw(Ui& ui) {
     for (const R& r : px) ui.rect(px0 + r.x * ps, y + r.y * ps, r.w * ps, r.h * ps, rgb(cols[r.c]), a);
     y += 14 * ps + 8 * U;
     ui.text(FS_MID, cx, y, "Play with headphones for the best experience.", rgb(0xc9a14a), a, AL_CENTER);
+  } else if (page == 1) {
+    // (1.0.5) the controls: a PS Vita with a line from each button to what it does (tools/controls/make_controls.py)
+    ui.text(FS_BIG, cx, 26, "CONTROLS", rgb(0xf4a6bb), a, AL_CENTER);
+    ui.image(controls, 0, 0, 960, H, a);
   } else {
     float y = 70;
     ui.text(FS_BIG, cx, y, "THANK YOU, CREATORS", rgb(0xf4a6bb), a, AL_CENTER);
@@ -297,5 +303,5 @@ void Splash::draw(Ui& ui) {
     for (const char* l : how) { ui.text(FS_TINY, cx, y, l, rgb(0xa8a08c), a, AL_CENTER); y += 24; }
     ui.text(FS_TINY, cx, y, "\xe2\x80\x94 Karlo", rgb(0xc9a14a), a, AL_CENTER);
   }
-  ui.text(FS_TINY, cx, H - 9 * U - 18, hint, rgb(0x5e574a), a * blink, AL_CENTER);
+  if (!locked) ui.text(FS_TINY, cx, H - 9 * U - 18, hint, rgb(0x5e574a), a * blink, AL_CENTER);
 }

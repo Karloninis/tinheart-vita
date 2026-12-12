@@ -49,12 +49,11 @@ Save loadSave() {
     else if (k == "heart") s.heart = b;
     else if (k == "trueEnd") s.trueEnd = b;
     else if (k == "walter") s.walter = b;
-    else if (k == "dev") s.dev = b;
     else if (k == "volume") s.settings.volume = std::max(0.0f, std::min(1.0f, (float)atof(v.c_str())));
     else if (k == "wobble") s.settings.wobble = std::max(0, std::min(2, atoi(v.c_str())));
     else if (k == "dither") s.settings.dither = b;
     else if (k == "affine") s.settings.affine = std::max(0, std::min(2, atoi(v.c_str())));
-    else if (k == "fps") s.settings.fps = b;
+    else if (k == "fps") s.settings.fps = std::max(0, std::min(2, atoi(v.c_str())));
   }
   return s;
 }
@@ -63,7 +62,7 @@ void writeSave(const Save& s) {
   std::stringstream o;
   o << "night=" << s.night << "\nbeat5=" << s.beat5 << "\nbeat6=" << s.beat6 << "\nbeatCustom=" << s.beatCustom << "\nbeatMax=" << s.beatMax
     << "\nlore=" << join(s.lore) << "\nmemories=" << join(s.memories) << "\nchallenges=" << join(s.challenges) << "\nheart=" << s.heart
-    << "\ntrueEnd=" << s.trueEnd << "\nwalter=" << s.walter << "\ndev=" << s.dev << "\nloreV=" << s.loreV << "\nvolume=" << s.settings.volume
+    << "\ntrueEnd=" << s.trueEnd << "\nwalter=" << s.walter << "\nloreV=" << s.loreV << "\nvolume=" << s.settings.volume
     << "\nwobble=" << s.settings.wobble << "\ndither=" << s.settings.dither << "\naffine=" << s.settings.affine << "\nfps=" << s.settings.fps << "\n";
   std::string str = o.str();
   if (!plat::writeSave(std::vector<uint8_t>(str.begin(), str.end()))) plat::log("could not write the save");

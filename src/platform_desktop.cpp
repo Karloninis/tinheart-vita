@@ -21,7 +21,8 @@ namespace plat {
 static EGLDisplay dpy;
 static EGLContext ctx;
 static GLuint screenFbo, screenTex, screenDepth;
-static std::string dataDir = ".", savePath = "/tmp/tinheart_save.txt", wavPath;
+static std::string dataDir = ".", savePath = "/tmp/tinheart_save.txt", wavPath, framesDir;  // --frames DIR: every frame as DIR/00000.jpg...
+static int frameNo = 0;
 static FILE* wav = nullptr;
 static uint32_t wavFrames = 0;
 static std::vector<Script> script;
@@ -44,6 +45,7 @@ static void parseScript(const char* s) {
     else if (k == "frames") cur.frames = atoi(v.c_str());
     else if (k == "cam") cur.cam = atoi(v.c_str());
     else if (k == "char") cur.ch = v;
+    else if (k == "early") cur.early = atoi(v.c_str()) != 0;
     else if (k == "press" || k == "hold") {  // buttons, space or + separated: L R SQ CI CR TR UP DN LT RT ST SE
       uint32_t m = 0;
       std::string w;
@@ -70,6 +72,7 @@ bool init(int argc, char** argv) {
     if (!strcmp(argv[i], "--script")) parseScript(argv[i + 1]);
     if (!strcmp(argv[i], "--save")) savePath = argv[i + 1];
     if (!strcmp(argv[i], "--wav")) wavPath = argv[i + 1];
+    if (!strcmp(argv[i], "--frames")) framesDir = argv[i + 1];
   }
   auto gpd = (PFNEGLGETPLATFORMDISPLAYEXTPROC)eglGetProcAddress("eglGetPlatformDisplayEXT");
   dpy = gpd(EGL_PLATFORM_SURFACELESS_MESA, EGL_DEFAULT_DISPLAY, nullptr);
@@ -116,7 +119,22 @@ static uint32_t pendingPress = 0;
 void poll(Input& in) { in = Input(); in.pressed = pendingPress; pendingPress = 0; }
 void queuePress(uint32_t b) { pendingPress |= b; }
 void quit() { script.clear(); }
-void present() { fakeTime += 1.0 / 30.0; }
+void present() {
+  fakeTime += 1.0 / 30.0;
+  if (framesDir.empty()) return;
+  // film every frame (the trailer): JPEG, quality 92; frame N <-> the --wav mix from N/30 s
+  static std::vector<uint8_t> px(SCREEN_W * SCREEN_H * 4), rgb(SCREEN_W * SCREEN_H * 3);
+  glBindFramebuffer(GL_FRAMEBUFFER, screenFbo);
+  glReadPixels(0, 0, SCREEN_W, SCREEN_H, GL_RGBA, GL_UNSIGNED_BYTE, px.data());
+  for (int y = 0; y < SCREEN_H; y++) {
+    const uint8_t* s = &px[(SCREEN_H - 1 - y) * SCREEN_W * 4];
+    uint8_t* d = &rgb[y * SCREEN_W * 3];
+    for (int x = 0; x < SCREEN_W; x++) { d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; s += 4; d += 3; }
+  }
+  char path[1024];
+  snprintf(path, sizeof path, "%s/%05d.jpg", framesDir.c_str(), frameNo++);
+  stbi_write_jpg(path, SCREEN_W, SCREEN_H, 3, rgb.data(), 92);
+}
 double now() { return fakeTime; }
 
 // ---- the helper thread: on the spot, unless TINHEART_THREADS=1 (a real thread, for -fsanitize=thread)
@@ -192,6 +210,12 @@ bool writeSave(const std::vector<uint8_t>& d) {
   fclose(f);
   return ok && rename(tmp.c_str(), savePath.c_str()) == 0;
 }
+
+// the test build keeps no shader cache (desktop GL compiles from source every run)
+void cachePrepare(const std::string&) {}
+void cacheDone() {}
+std::vector<uint8_t> readCache(const std::string&) { return {}; }
+bool writeCache(const std::string&, const void*, size_t) { return false; }
 
 void log(const char* fmt, ...) {
   va_list a;

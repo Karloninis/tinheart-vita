@@ -42,6 +42,8 @@ about it. "Run workflow" on the Actions tab tells VitaDB about the current versi
 ## Credits
 
 Created by Karlo. The PS Vita port was made with help from Claude (Anthropic's AI), as I'm new to Vita development.
-The character voices are AI text-to-speech. The libraries, fonts, base models and voices are credited in
-[assets/licenses.txt](assets/licenses.txt).
+The character voices are AI text-to-speech. The PS Vita on the controls screen is
+["PlayStation Vita illustration"](https://commons.wikimedia.org/wiki/File:PlayStation_Vita_illustration.svg) by Tokyoship
+(Wikimedia Commons, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)), with its logos taken off.
+The libraries, fonts, base models and voices are credited in [assets/licenses.txt](assets/licenses.txt).
 Licence: [LICENSE.md](LICENSE.md).
