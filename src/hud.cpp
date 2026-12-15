@@ -233,7 +233,7 @@ void IntroCard::draw(Ui& ui) {
 
 // ======================================================================== Splash
 namespace {
-const char* CREATORS[] = {"@Chriz_zirhC", "@Dillerson-d4p"};  // game/creators.ts
+const char* CREATORS[] = {"@Chriz_zirhC", "@Dillerson-d4p", "@FORTUNA2170"};  // game/creators.ts (1.0.6: + @FORTUNA2170)
 const int PAGES = 3;
 const float HOLD[PAGES] = {4.5f, 7, 6};
 }  // namespace
@@ -294,10 +294,24 @@ void Splash::draw(Ui& ui) {
     y += 46 + 9 * U;
     ui.text(FS_MID, cx, y, "for playing Caf\xc3\xa9 Tin Heart on your channels", rgb(0xe8e2d0), a, AL_CENTER);
     y += 30 + 13 * U;
-    std::string names;
-    for (const char* n : CREATORS) names += (names.empty() ? "" : "     ") + std::string(n);
-    ui.text(FS_BIG, cx, y, names, rgb(0xffe6ec), a, AL_CENTER);
-    y += 46 + 14 * U;
+    // (1.0.6) as many names to a line as fit (three no longer fit on one), smaller if they'd take more than two lines
+    std::vector<std::string> lines;
+    int fs = FS_BIG;
+    for (int pass = 0; pass < 2; pass++) {
+      lines.clear();
+      for (const char* n : CREATORS) {
+        std::string joined = lines.empty() ? std::string(n) : lines.back() + "     " + n;
+        if (!lines.empty() && ui.width(fs, joined) <= W - 60) lines.back() = joined;
+        else lines.push_back(n);
+      }
+      if (lines.size() <= 2 || fs == FS_MID) break;
+      fs = FS_MID;
+    }
+    const float lh = fs == FS_BIG ? 46 : 30;
+    for (size_t i = 0; i < lines.size(); i++) {
+      ui.text(fs, cx, y, lines[i], rgb(0xffe6ec), a, AL_CENTER);
+      y += lh + (i + 1 < lines.size() ? 6 : 14 * U);
+    }
     const char* how[] = {"Made a video or a stream of the game?", "Post the link in the comments on its itch.io page.",
                          "I watch every one, and everyone I watch gets their name here.", "Any quality, any language with auto-dub or English subtitles."};
     for (const char* l : how) { ui.text(FS_TINY, cx, y, l, rgb(0xa8a08c), a, AL_CENTER); y += 24; }

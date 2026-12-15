@@ -41,7 +41,9 @@ The code is rewritten; the art comes straight out of the running browser game.
   `build-desk/tinheart_test --data . --script "yaw=0;frames=20;shot=a.png;cam=1;frames=12;shot=b.png"`
 - Desktop test scripts: `key=value;...;shot=file.png` steps (platform.h Script): yaw, cam, press/hold (L R SQ CI CR TR
   UP DN LT RT ST SE), tap=x,y, char, plus game commands (night=N, nocard=1, ai=a,b,c,d, skip=SECONDS, time, power,
-  place=who,room,spot,variant, jump=who, fault=1, scare=1, pa=1, win=1, sfx=name, log=1). `--wav out.wav` saves the mix.
+  place=who,room,spot,variant, jump=who, fault=1, scare=1, pa=1, win=1, sfx=name, log=1, and from 1.0.6 freeze=1 (the
+  AI stops, so place= stays put), collect=100 (the fifth heart), fan=1 (logs the fan, the heart label and the blackout)).
+  `--wav out.wav` saves the mix.
 - Shaders must stay inside vitaGL's GLSL translator: no arrays, no matrix indexing, no gl_FragCoord, full-component
   vector constructors, no identifiers named s/t/st/ss/tt/ts (its header #defines them).
   (The cast skinning shader is the one exception to "no arrays": a uniform vec4 array indexed per vertex works.)

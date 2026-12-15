@@ -37,7 +37,7 @@ class Audio {
   void stopChips();
   void blip(float pitch = 1); void thunder();
   // ---- loops ----
-  void startAmbience(); void stopAmbience(); void setFan(float level); void setBuzz(int side, bool on); void setCamStatic(bool on); void tick(float dt);
+  void startAmbience(); void stopAmbience(); void setFan(float level); void powerCut(); void setBuzz(int side, bool on); void setCamStatic(bool on); void tick(float dt);
   // ---- voices ----
   void preloadVoice(const std::string& file);  // (1.0.5) read a clip now, so playing it later doesn't wait on the card
   VoicePlayer* playVoice(const std::string& file);  // a voicemail (the answering machine is baked in), or null

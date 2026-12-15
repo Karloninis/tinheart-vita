@@ -126,7 +126,8 @@ void Game::showTitle() {
   cams.up = false; cams.anim = 0;
   lore.walterHat(true); lore.setNight(0, {}, false); clipCard.hide(); archiveCard.free();
   std::vector<MenuItem> items;
-  items.push_back({"NEW GAME", [this]() { save.night = 1; writeSave(save); startNight(1); }, !castReady});
+  // (1.0.6) with nights to lose, NEW GAME asks first (a stray press used to wipe CONTINUE)
+  items.push_back({"NEW GAME", [this]() { if (save.night > 1) confirmNewGame(); else { save.night = 1; writeSave(save); startNight(1); } }, !castReady});
   char cont[48];
   snprintf(cont, sizeof cont, "CONTINUE  \xc2\xb7  NIGHT %d", std::min(save.night, 5));
   items.push_back({cont, [this]() { startNight(std::min(save.night, 5)); }, !castReady || save.night <= 1});
@@ -193,6 +194,15 @@ void Game::openOptions() {
   it.push_back({"ERASE SAVE", [this]() { confirmErase(); }});
   it.push_back({"BACK", [this]() { showTitle(); }});
   menus.panel("OPTIONS", "", it);
+}
+
+// NEW GAME's are-you-sure (1.0.6), only when there are nights to lose (BACK picked to start with)
+void Game::confirmNewGame() {
+  char body[160];
+  snprintf(body, sizeof body, "You'll start again from Night 1 and lose your progress to Night %d. Anything you've unlocked stays.", std::min(save.night, 5));
+  menus.panel("NEW GAME?", body,
+              {{"START OVER", [this]() { save.night = 1; writeSave(save); startNight(1); }}, {"BACK", [this]() { showTitle(); }}});
+  menus.select(1);
 }
 
 // ERASE SAVE's are-you-sure (1.0.2): what goes, what stays

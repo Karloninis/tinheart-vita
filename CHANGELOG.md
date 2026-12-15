@@ -2,6 +2,14 @@
 
 Each version's section is used as the notes of its GitHub release.
 
+## 1.0.6
+- @FORTUNA2170 joins the creators thanked on the start-up screen.
+- The office fan stops when the power runs out: no more fan noise or spinning blades in the blackout, and the room's hum goes quiet too.
+- NEW GAME asks first when you have nights to lose, so a stray press can't wipe your CONTINUE.
+- When two maids come to the same door, the second one waits behind the first instead of walking into the doorway and standing in your office. When the first one leaves, the next steps up to the door.
+- The fifth heart's reminder only shows during a night: it no longer stays on the title, in Options or on the game over screen.
+- Fixed a stray character in the fifth heart's message.
+
 ## 1.0.5
 - A controls screen: a PS Vita with a line from each button to what it does. It's one of the start-up screens, and How to Play > CONTROLS shows it any time.
 - The game loads behind the start-up screens, with a little clock in the corner until it's done, so the Vita's start-up spinner is gone in a moment. The screens can be skipped once it has loaded.

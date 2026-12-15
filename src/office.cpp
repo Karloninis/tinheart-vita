@@ -127,7 +127,8 @@ void Office::update(float dt, float t) {
     power = frand() < 0.45f ? 0.04f : std::fmax(0.0f, dying / 2.4f) * (0.5f + frand() * 0.5f);
     if (dying <= 0) { dying = 0; dead = true; power = 0; }
   }
-  if (dead) fanSpeed = std::fmax(0.0f, fanSpeed - dt * 1.4f);
+  // (1.0.6) the fan loses its power the moment the lights start to go, and coasts to a stop in about a second and a half
+  if (isFailing()) fanSpeed = std::fmax(0.0f, fanSpeed - dt * 5.5f);
   // fan + bulb
   fanYaw += dt * fanSpeed;
   if (fan) fan->quat = quatEuler(std::sin(t * 8.5f) * 0.012f * (fanSpeed / 8.5f), fanYaw, 0, "XYZ");

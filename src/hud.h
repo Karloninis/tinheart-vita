@@ -22,6 +22,7 @@ class GameHud {
   void tick(float dt) { if (alertT > 0) { alertT -= dt; if (alertT <= 0) alertText.clear(); } }
   void setVisible(bool v) { visible = v; }
   void heart(bool on) { heartOn = on; }
+  bool heartShown() const { return heartOn; }
   void draw(Ui& ui, float t);
 
  private:

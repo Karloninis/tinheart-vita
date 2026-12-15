@@ -566,7 +566,12 @@ void Audio::setFan(float level) {
   static float last = -1;
   if (std::fabs(level - last) < 0.002f) return;
   last = level;
-  E.post([level]() { if (fanO && alive(fanO)) fanO->gain.setTargetAtTime(0.16f * level, E.t(), 0.4f); });
+  // (the whoosh falls off faster than the blades' speed, so a stopping fan goes quiet)
+  E.post([level]() { if (fanO && alive(fanO)) fanO->gain.setTargetAtTime(0.16f * level * level, E.t(), 0.15f); });
+}
+// (1.0.6) the power's out: the room's electric drone dies with it (the fan follows setFan as it stops)
+void Audio::powerCut() {
+  E.post([]() { if (droneO && alive(droneO)) droneO->gain.setTargetAtTime(0, E.t(), 0.25f); });
 }
 // occasional distant clanks while the night runs
 void Audio::tick(float dt) {

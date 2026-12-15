@@ -20,25 +20,6 @@ You need a hacked Vita ([vita.hacks.guide](https://vita.hacks.guide)) with `libs
 Download `TinHeart.vpk` from the [latest release](../../releases/latest) and install it with VitaShell.
 The full steps and the controls are in [How-to-install.txt](How-to-install.txt).
 
-## Building
-
-- VitaSDK, 2026.08 series ([vdpm](https://github.com/vitasdk/vdpm)), with
-  `vdpm install vitaGL vitaShaRK libmathneon SceShaccCgExt taihen`.
-- `cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=$VITASDK/share/vita.toolchain.cmake && cmake --build build`
-  gives `build/TinHeart.vpk`.
-- A desktop test build (Linux, Mesa GLES2, scripted input, screenshots): `cmake -S . -B build-desk && cmake --build build-desk`.
-  [PLAN.md](PLAN.md) has the notes: its test scripts, and what vitaGL's shader translator accepts.
-- `tools/` holds the scripts that exported the art from the PC/browser version of the game (they need its source).
-
-## Releases and VitaDB
-
-Every push builds the VPK: the Actions tab, then the run, then Artifacts.
-
-To publish a version, raise [version.txt](version.txt), add its section to [CHANGELOG.md](CHANGELOG.md) and push to
-`main`. The [workflow](.github/workflows/build.yml) then makes the GitHub release `vX.Y.Z` with the VPK and, once the
-repository has VitaDB's secret as the Actions secret `VITADB_SECRET`, tells [VitaDB](https://www.rinnegatamante.eu/vitadb/)
-about it. "Run workflow" on the Actions tab tells VitaDB about the current version again.
-
 ## Credits
 
 Created by Karlo. The PS Vita port was made with help from Claude (Anthropic's AI), as I'm new to Vita development.

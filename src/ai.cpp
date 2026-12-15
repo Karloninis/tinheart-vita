@@ -28,8 +28,10 @@ const std::vector<Spot>& spots(Room r) {
       {{-5.2f, -13.2f, 0, false, 0}, {-4.2f, -12.3f, 0, false, 0}},
       {{-3.26f, -9.8f, 0, false, 0}, {-3.26f, -6.5f, 0, false, 0}, {-3.26f, -3.6f, 0, false, 0}},
       {{3.26f, -9.8f, 0, false, 0}, {3.26f, -6.5f, 0, false, 0}, {3.26f, -3.6f, 0, false, 0}},
-      {{-3.05f, -1.0f, 0, true, H}},
-      {{3.05f, -1.0f, 0, true, -H}},
+      // (1.0.6) the first one waits at the shutter; anyone else queues behind her in the vestibule, facing the door (the
+      // second where the hall light shows her past the first one's shoulder, a third mostly out of sight)
+      {{-3.05f, -1.0f, 0, true, H}, {-3.6f, -1.85f, 0, true, 0.998f}, {-3.7f, -0.75f, 0, true, 1.745f}},
+      {{3.05f, -1.0f, 0, true, -H}, {3.6f, -1.85f, 0, true, -0.998f}, {3.7f, -0.75f, 0, true, -1.745f}},
       {{-1.25f, -2.78f, 0, true, 0}},
       {{0, 0, 0, false, 0}},
   };

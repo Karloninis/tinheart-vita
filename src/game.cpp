@@ -558,7 +558,7 @@ void Game::collect(int i) {
     heartHeld = true; save.heart = true; writeSave(save);
     lore.take(HEART); audio.paper(); audio.snippet(0);
     clipCard.show(HEART, 0, 0, 14, false);
-    hud.heart(true); hud.toast("THE FIFTH TIN HEART Â· hold on to it until 6 AM", 5);
+    hud.heart(true); hud.toast("THE FIFTH TIN HEART \xc2\xb7 hold on to it until 6 AM", 5);
     return;
   }
   if (has(save.lore, i)) return;
@@ -571,16 +571,23 @@ void Game::collect(int i) {
 
 // ======================================================================== the cast on the map
 // which room spot each one actually stands on, so two never share one (the jingle can pull Parfait into anyone's room)
-void Game::freeSpot(AgentId id, Room room, int want, int& spot, float& off) const {
+void Game::freeSpot(AgentId id, Room room, int want, int& spot, float& ox, float& oz) const {
   int n = (int)spots(room).size();
   auto taken = [&](int i) {
     for (int o = 0; o < A_COUNT; o++) if (o != id && standRoom[o] == room && standSpot[o] == i) return true;
     return false;
   };
   int first = std::min(want, n - 1);
-  if (!taken(first)) { spot = first; off = 0; return; }
-  for (int i = 0; i < n; i++) if (!taken(i)) { spot = i; off = 0; return; }
-  spot = first; off = 0.7f;
+  ox = oz = 0;
+  if (!taken(first)) { spot = first; return; }
+  for (int i = 0; i < n; i++) if (!taken(i)) { spot = i; return; }
+  // (1.0.6) every spot taken: the extra one stands a little further off (at a door or the window: away from the
+  // office, never in it)
+  spot = first;
+  if (room == R_WESTDOOR) { ox = -0.45f; oz = 0.35f; }
+  else if (room == R_EASTDOOR) { ox = 0.45f; oz = 0.35f; }
+  else if (room == R_WINDOW) oz = -0.7f;
+  else ox = 0.7f;
 }
 
 // put the cast where the AI says: they walk there (Mover), idle in character, Yuzu's sprint follows the AI
@@ -625,17 +632,25 @@ void Game::syncCast(float dt, Room watched) {
     ch->visible = true;
     if (ag.hasPos) { mover.sprint(id, *ch, ag.px, ag.pz, ag.pyaw); placed[i] = "sprint"; standRoom[i] = R_COUNT; standSpot[i] = -1; continue; }
     std::string key = ag.placeKey();
+    // (1.0.6) queueing at a door: when the one in front goes, the next steps up to the shutter (whoever's still at the
+    // door is always the one the hall light shows)
+    if ((ag.room == R_WESTDOOR || ag.room == R_EASTDOOR) && standRoom[i] == ag.room && standSpot[i] > 0) {
+      bool frontFree = true;
+      for (int o = 0; o < A_COUNT; o++) if (o != i && standRoom[o] == ag.room && standSpot[o] == 0) frontFree = false;
+      if (frontFree) placed[i].clear();
+    }
     if (placed[i] != key) {
       placed[i] = key;
       Room room = ag.room;
       int si;
-      float off;
-      freeSpot(id, room, ag.spot, si, off);
+      float ox, oz;
+      freeSpot(id, room, ag.spot, si, ox, oz);
       const Spot& sp = spots(room)[si];
       standRoom[i] = room; standSpot[i] = si;
-      float nx, nz;
-      nudge(id, room, nx, nz);
-      float tt = mover.goTo(id, *ch, MoveTarget{room, sp.x + nx + off, sp.z + nz, spotYaw(room, sp), sp.y, ag.variant, si});
+      // (her own pose at the door only on the front spot: the ones queueing behind stand where they're put)
+      float nx = 0, nz = 0;
+      if (si == 0 && ox == 0 && oz == 0) nudge(id, room, nx, nz);
+      float tt = mover.goTo(id, *ch, MoveTarget{room, sp.x + nx + ox, sp.z + nz + oz, spotYaw(room, sp), sp.y, ag.variant, si});
       // at a door or the window the AI waits until she's actually there
       if (tt > 0 && (room == R_WESTDOOR || room == R_EASTDOOR || room == R_WINDOW)) ag.hold(tt + 0.4f);
     }
@@ -722,6 +737,9 @@ void Game::frame(float dt, const Input& in) {
     return;
   }
   loadedT += dt;
+  // (1.0.6) the fifth heart's reminder only while a night's actually on: not over the pause menu, a game over, the
+  // blackout or the jumpscare, and never left behind on the title or in the options
+  hud.heart(heartHeld && state == G_NIGHT && !memory.running() && !jump.on && overT < 0 && !office.isFailing());
   if (memory.running()) {  // a memory plays over everything and the game waits (like the browser game's frame loop)
     taps(in);
     memory.frame(dt, in, tapX, tapY);
@@ -748,7 +766,7 @@ void Game::frame(float dt, const Input& in) {
         w.light = [this](Side s) { return office.hallOn[s]; };
         w.blinds = [this]() { return office.blindsDown(); };
         w.hour = night.hour();
-        director->update(dt, w, events);
+        if (!aiFrozen) director->update(dt, w, events);
         updateCall(dt);
         updateFaults(dt);
         updateScares(dt);
@@ -760,7 +778,7 @@ void Game::frame(float dt, const Input& in) {
         paCD = std::max(0.0f, paCD - dt);
       }
       if (night.state == NS_POWEROUT && !office.isFailing()) {
-        office.powerOut(); hud.setVisible(false); hud.alert("", 0); cams.up = false; stopCall(); audio.powerDown(); audio.setCamStatic(false);
+        office.powerOut(); hud.setVisible(false); hud.alert("", 0); cams.up = false; stopCall(); audio.powerDown(); audio.powerCut(); audio.setCamStatic(false);
         faults = Faults(false); office.setFault(-1, false);
       }
       // the finale: Parfait performs in the dark doorway to her music box, then comes for you (unless 6 AM saves you)
@@ -1134,6 +1152,9 @@ void Game::command(const std::string& k, const std::string& v) {
       if (!strcmp(AGENT_NAMES[i], who)) { Agent& a = director->agent((AgentId)i); a.room = roomByName(room); a.spot = spot; a.variant = var; }
   } else if (k == "jump") { for (int i = 0; i < A_COUNT; i++) if (v == AGENT_NAMES[i]) startJump((AgentId)i); }
   else if (k == "fault") { faults.enabled = true; faults.nextT = 0; }
+  else if (k == "freeze") aiFrozen = v == "1";
+  else if (k == "collect") collect(atoi(v.c_str()));  // collect=100: the fifth heart
+  else if (k == "fan") plat::log("fan %.2f heart %d failing %d", office.fanLevel(), (int)hud.heartShown(), (int)office.isFailing());
   else if (k == "scare") scareT = 0;
   else if (k == "pa") playPA();
   else if (k == "win") night.time = night.cfg.hourSeconds * 6;

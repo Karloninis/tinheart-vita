@@ -52,6 +52,7 @@ class Game {
   Save save;
   std::string refChar;  // test build: one animatronic in the reference framing
   bool dbgOn = false;   // test build: look through this camera (like the browser game's __debugCam)
+  bool aiFrozen = false;  // test build: the cast stay where place= puts them (freeze=1)
   CameraView dbgCam;
   double perfSwap = 0;  // ms the last frame waited in the swap (main.cpp times it; the FPS counter shows it)
   bool loaded = false;  // (1.0.5) false while the start-up screens are up and the game is still loading (loadStep)
@@ -156,7 +157,7 @@ class Game {
   int pickClip(float tapX, float tapY);
   void collect(int i);
   bool pauseGame();
-  void freeSpot(AgentId id, Room room, int want, int& spot, float& off) const;
+  void freeSpot(AgentId id, Room room, int want, int& spot, float& ox, float& oz) const;
   void syncCast(float dt, Room watched);
   void handleInput(const Input& in);
   void render(float dt);
@@ -166,6 +167,7 @@ class Game {
   bool star(int i) const;
   void openOptions();
   void confirmErase();
+  void confirmNewGame();
   void eraseSave();
   void openHowTo();
   void openCredits();
